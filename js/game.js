@@ -492,6 +492,15 @@ function drawSpots(c) {
   const q = G.tap, a = q ? (clock - q.t) / .35 : 1; if (a < 1) { c.globalAlpha = 1 - a; c.strokeStyle = q.ok ? '#ffc83d' : '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(q.x, q.y, 10 + a * 34, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
 }
 
+/* iPhone ignore l'interdiction de zoomer dans la page : on bloque nous-mêmes le pincement, le double appui et la loupe.
+   Les boutons et la saisie du code gardent leur toucher normal, et un panneau trop haut peut encore défiler. */
+for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(n, e => { if (n.startsWith('gesture') || !e.target.closest?.('input')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchstart', e => {
+  const o = e.target, v = o.closest('.voile'); if (o.closest('input') || (o.closest('button, a, label') && !o.closest('#tactile'))) return;
+  if (v && v.scrollHeight > v.clientHeight + 1 && e.touches.length < 2) return; document.activeElement?.blur?.(); if (e.cancelable) e.preventDefault();
+}, { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+
 let last = 0, acc = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; if (window.__test) return;
