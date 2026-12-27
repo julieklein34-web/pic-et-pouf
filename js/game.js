@@ -358,7 +358,7 @@ function render() {
   for (const o of g.cars) drawCar(c, o, t); for (const d of g.darts) drawDart(c, d.x, d.y, d.dir);
   if (g.rope) { c.strokeStyle = INK; c.lineWidth = 4; for (const [k, w] of [[INK, 4], ['#fff2cf', 2]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(g.pouf.x + 12, g.pouf.y + 32); c.quadraticCurveTo(g.pouf.x + 24, g.pouf.y + 44, g.pic.x + 12 + g.pic.face * 19, g.pic.y + 58); c.stroke(); } }
   for (const p of g.pl) {
-    if (p.dead) continue; c.save(); c.translate(p.x + 12, p.y + p.h - (g.rope && p.kind === 'pouf' ? 16 : 0) + (p.wet ? 6 : 0));
+    if (p.dead) continue; c.save(); c.translate(p.x + 12, p.y + p.h - (g.rope && p.kind === 'pouf' ? 16 : 0) + (p.wet ? 2 : 0));
     if (p.ground) { c.globalAlpha = .25; dot(c, 0, 0, 14, 3, '#000'); c.globalAlpha = 1; }
     if (p.safe) c.globalAlpha = .55 + .45 * Math.sin(p.safe * .6);
     drawHero(c, p.kind, { t: clock, run: p.run, moving: p.moving, vx: p.vx, vy: g.rope && p.kind === 'pic' ? 6 : p.ground ? 0 : p.vy, ground: !!p.ground && !(g.rope && p.kind === 'pic' && !p.moving), face: p.face, push: p.pushing || p.cling, glide: p.glide || (p.puff > 0 && p.puff--), air: p.air, happy: !!g.won || g.hugs.some(h => h.n > 0), sx: p.sx }); c.restore();

@@ -118,19 +118,20 @@ function drawPool(c, k, x0, x1, Y, t) {
   const l = x0 * T, w = (x1 - x0) * T, id = k + x0 + ',' + x1; let cv = NAPPES.get(id);
   if (!cv) { if (NAPPES.size > 40) NAPPES.clear(); cv = document.createElement('canvas'); cv.width = (w + 8) * 2; cv.height = 180; const d = cv.getContext('2d'); d.scale(2, 2); d.translate(4 - l, 30); paintGoo(d, k, l, w); NAPPES.set(id, cv); }
   if (k !== 's') { // bulles : elles gonflent, et celles de l'interdit éclatent
-    const n = Math.round(w / 20), s = (w - 14) / n; for (let i = 0; i < n; i++) { const x = l + 7 + s * (i + .5), g = Math.sin(t * 1.3 + i * 2.1 + x0); if (k === 'm') { const r = (i % 2 ? 5.2 : 8) + g * 1.1; dot(c, x, Y - 4, r, r, rad(c, x - r * .3, Y - 4 - r * .4, 1, r * 1.2, '#ffe3ee', '#ff9cc0', '#f0689a'), INK, 2); dot(c, x - r * .35, Y - 4 - r * .45, r * .28, r * .2, '#fff'); } else if (i % 2 === 0 && g > -.6) dot(c, x, Y - 4, 4 + g * 3, 4 + g * 3, '#8a63b5', INK, 2); }
+    const n = Math.round(w / 20), s = (w - 14) / n; for (let i = 0; i < n; i++) { const x = l + 7 + s * (i + .5), g = Math.sin(t * 1.3 + i * 2.1 + x0); if (k === 'm') { const r = (i % 2 ? 5.2 : 8) + g * 1.1; dot(c, x, Y - 1, r, r, rad(c, x - r * .3, Y - 1 - r * .4, 1, r * 1.2, '#ffe3ee', '#ff9cc0', '#f0689a'), INK, 2); dot(c, x - r * .35, Y - 1 - r * .45, r * .28, r * .2, '#fff'); } else if (i % 2 === 0 && g > -.6) dot(c, x, Y - 1, 4 + g * 3, 4 + g * 3, '#8a63b5', INK, 2); }
   }
   c.drawImage(cv, l - 4, Y - 30, w + 8, 90);
 }
 function paintGoo(c, k, l, w) {
   const [a, b, d] = GOO[k], r = l + w;
   if (k === 's') { const n = Math.round(w / 18), s = (w - 12) / n; for (let i = 0; i < n; i++) { const h = i % 2 ? 13 : 18, X = l + 6 + s * (i + .5); c.save(); c.translate(X, 0); c.rotate((hash(i, l) - .5) * .36); c.beginPath(); c.moveTo(-4.2, 0); c.lineTo(0, -h); c.lineTo(4.2, 0); c.closePath(); c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 3.4; c.stroke(); c.fillStyle = '#fffbe0'; c.fill(); c.restore(); } }
-  const path = () => { c.beginPath(); c.roundRect(l, -5, w, 43, [10, 10, 14, 14]); };
-  path(); c.fillStyle = lin(c, 0, -5, 0, 38, a, b, d); c.fill(); c.save(); c.clip();
-  if (k === 'v') { c.fillStyle = '#ffc83d'; c.fillRect(l, 7, w, 10); c.fillStyle = INK; for (let X = l - 10; X < r; X += 20) { c.beginPath(); c.moveTo(X, 17); c.lineTo(X + 10, 7); c.lineTo(X + 20, 7); c.lineTo(X + 10, 17); c.fill(); } c.fillRect(l, 5.4, w, 1.8); c.fillRect(l, 17, w, 1.8); }
-  else for (let i = 0, X = l + 12; X < r - 6; i++, X += 20) { const y = 13 + (i % 2) * 11; if (k === 's') { c.strokeStyle = '#fffbe0'; c.lineWidth = 2.2; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(X - 4, y - 2); c.lineTo(X, y + 2.5); c.lineTo(X + 4, y - 2); c.stroke(); } else dot(c, X, y, 3.4, 3.4, 'rgba(255,255,255,.35)', '#fff0f5', 1.6); }
-  c.fillStyle = k === 'v' ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.55)'; c.beginPath(); c.roundRect(l + 8, -1.5, w - 16, 3.6, 2); c.fill();
-  c.restore(); path(); c.strokeStyle = INK; c.lineWidth = 2.6; c.lineJoin = 'round'; c.stroke();
+  const path = () => { c.beginPath(); c.roundRect(l + .7, -2, w - 1.4, 21, [3, 3, 10, 10]); }; // même épaisseur que l'auvent
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(l, 12, w, 9);
+  path(); c.fillStyle = lin(c, 0, -2, 0, 21, a, b, d); c.fill(); c.save(); c.clip();
+  if (k === 'v') { c.fillStyle = '#ffc83d'; c.fillRect(l, 6, w, 8); c.fillStyle = INK; for (let X = l - 10; X < r; X += 20) { c.beginPath(); c.moveTo(X, 14); c.lineTo(X + 10, 6); c.lineTo(X + 20, 6); c.lineTo(X + 10, 14); c.fill(); } c.fillRect(l, 4.6, w, 1.6); c.fillRect(l, 14, w, 1.6); }
+  else for (let i = 0, X = l + 12; X < r - 6; i++, X += 20) { const y = 10.5; if (k === 's') { c.strokeStyle = '#fffbe0'; c.lineWidth = 2.2; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(X - 4, y - 2); c.lineTo(X, y + 2.5); c.lineTo(X + 4, y - 2); c.stroke(); } else dot(c, X, y, 3.4, 3.4, 'rgba(255,255,255,.35)', '#fff0f5', 1.6); }
+  c.fillStyle = k === 'v' ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.55)'; c.beginPath(); c.roundRect(l + 6, .4, w - 12, 2.6, 1.3); c.fill();
+  c.restore(); path(); c.strokeStyle = INK; c.lineWidth = 2.2; c.lineJoin = 'round'; c.stroke();
 }
 function drawPatch(c, x, y) { // carré cousu : l'indice d'un passage secret
   c.save(); c.translate(x, y); c.rotate(-.12); c.fillStyle = 'rgba(255,243,218,.2)'; c.fillRect(-11, -11, 22, 22); c.strokeStyle = 'rgba(255,243,218,.75)'; c.lineWidth = 1.7; c.setLineDash([4, 3]); c.strokeRect(-11, -11, 22, 22); c.setLineDash([]); heartIcon(c, 0, 0, 5.500, 'rgba(255,243,218,.7)'); c.restore();
