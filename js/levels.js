@@ -9,7 +9,7 @@ const ROWS = 18, LEVELS = [];
 
 function level(name, theme, W, build) {
   const grid = Array.from({ length: ROWS }, () => Array(W).fill(' '));
-  const d = { name, theme, W, grid, movers: [], hints: [], heavies: [], fans: [], guns: [] };
+  const d = { name, theme, W, grid, movers: [], hints: [], heavies: [], fans: [], guns: [], tools: '', targets: [], mills: [], seesaws: [], hugs: [], ands: [] };
   const f = (c, x, y, w = 1, h = 1) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) grid[j][i] = c; };
   build({
     f,
@@ -25,6 +25,14 @@ function level(name, theme, W, build) {
     heavy: (x, y, ch) => d.heavies.push({ x, y, ch }),
     fan: (x, y, reach, ch = -1) => d.fans.push({ x, y, reach, ch }),
     gun: (x, y, dir, period, phase = period) => d.guns.push({ x, y, dir, period, phase }),
+    // chapitre 2 : pouvoirs du niveau (« epines », « souffle », « ficelle ») et objets qui vont avec
+    tools: t => { d.tools = t; },
+    target: (x, y, ch, time = Infinity) => d.targets.push({ x, y, ch, time }), // touchée par une épine de Pic
+    mill: (x, y, ch, time = Infinity) => d.mills.push({ x, y, ch, time }),     // tourne quand Pouf souffle
+    seesaw: (x, y) => d.seesaws.push({ x, y }),                                // 3 cases de large
+    cloud: (x, y, w, dx) => d.movers.push({ kind: 'cloud', x, y, w, h: .5, dx, dy: 0, ch: -1, speed: 1 }),
+    hug: (x, y, ch) => d.hugs.push({ x, y, ch }),                              // tous deux appuient sur « actionner »
+    and: (a, b, out) => d.ands.push([a, b, out]),
     hint: (x, y, text) => d.hints.push({ x, y, text })
   });
   LEVELS.push(d);
@@ -164,4 +172,56 @@ level('La grande fête', 'fete', 66, ({ f, put, gate, heavy, fan, gun, loop, hin
   f('#', 46, 10, 9, 8); put('L', 46, 9); gun(48, 9, -1, 100);
   f('#', 50, 0, 1, 6); f('I', 50, 6, 1, 4); f('#', 53, 0, 1, 6); f('E', 53, 6, 1, 4); put('oo', 51, 8);
   f('#', 55, 15, 10, 3); heavy(56, 14, 2); gate(58, 2); put('r', 60, 14); put('X.Y', 61, 14);
+});
+
+/* ——— Chapitre 2 : chacun prête son pouvoir à l'autre. {S} {B} {H} : touches d'action de Pic, de Pouf, et saut de Pouf ——— */
+level('Épines et moulins', 'aube', 45, ({ f, put, gate, tools, target, mill, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 44, 0, 1, 18); f('#', 0, 15, 45, 3); put('1.2', 2, 14); tools('epines souffle');
+  hint(5, 9.6, '{S} : Pic lance une épine.\nVise la cible en sautant'); target(11, 12, 0, 260); gate(12, 0);
+  hint(17, 9.6, '{B} : Pouf souffle\nsur les moulins'); mill(20, 14, 1, 240); gate(23, 1); put('L', 25, 14);
+  f('K', 28, 5, 1, 7); f('K', 33, 7, 1, 8); f('#', 34, 7, 10, 8); put('b', 31, 11); put('b', 31, 9); put('a', 29, 4); put('oo', 35, 6);
+  hint(30, 2.4, 'Les épines de Pic, plantées dans\nle liège, font un escalier pour Pouf'); put('X.Y', 39, 6);
+});
+
+level('La bascule', 'jour', 49, ({ f, put, gate, lift, seesaw, gun, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 48, 0, 1, 18); f('#', 0, 15, 49, 3); put('1.2', 2, 14);
+  seesaw(5, 14); hint(6, 7.6, 'Pouf d’un côté.\nPic saute sur l’autre !'); put('bb', 6, 5);
+  lift(9, 2, 9, 0); f('#', 11, 6, 10, 9); put('j', 14, 5); put('ooo', 16, 5);
+  f('s', 21, 15, 5); put('aaa', 22, 13); put('L', 27, 14);
+  seesaw(29, 14); f('=', 34, 6, 3); put('q', 35, 5); put('bb', 33, 3); gun(42, 6, -1, 120); f('#', 42, 0, 1, 6);
+  gate(39, 1); put('q', 41, 14); put('N', 44, 11); put('X.Y', 44, 14);
+});
+
+level('La ficelle', 'couchant', 63, ({ f, put, gate, fan, tools, hug, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 62, 0, 1, 18); f('#', 0, 15, 12, 3); put('1.2', 2, 14); tools('ficelle');
+  hint(4.5, 8.4, '{S} près de Pouf : Pic attrape\nsa ficelle, Pouf pilote le vol.\n{H} maintenu : planer'); fan(9, 14, 10);
+  f('#', 16, 0, 1, 7); put('o.o.o', 14, 9); put('oo', 20, 12);
+  f('#', 24, 15, 15, 3); put('L', 25, 14); fan(28, 14, 11); f('#', 31, 7, 7, 8); put('L', 33, 6); put('ab', 35, 5);
+  f('s', 39, 15, 4); f('m', 43, 15, 8); f('#', 38, 15, 1, 3); f('#', 39, 16, 24, 2); f('#', 46, 12, 1, 4); put('a.b', 41, 9); put('oo', 48, 11);
+  f('#', 51, 15, 11, 3); put('L', 52, 14); hug(54, 14, 0); gate(56, 0); hint(54, 8.6, 'Câlin ! Tous les deux ici :\n{S} et {B} ensemble'); put('X.Y', 58, 14);
+});
+
+level('Barbe à papa', 'guimauve', 60, ({ f, put, gate, gun, tools, mill, cloud, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 59, 0, 1, 18); f('#', 0, 15, 60, 3); put('1.2', 2, 14); tools('souffle');
+  cloud(8, 14, 3, 12); f('m', 8, 15, 15); put('aaa', 13, 12); put('bbb', 13, 13); put('a', 19, 11); hint(5, 8.4, 'Pic monte sur le nuage,\nPouf nage derrière et souffle');
+  gun(26, 14, -1, 110); put('L', 28, 14);
+  f('v', 32, 15, 6); put('oo', 34, 11); hint(30, 8.4, 'Trop loin pour Pic ?\nPouf le pousse d’un souffle en plein saut'); put('L', 39, 14);
+  mill(43, 14, 0, 110); gate(48, 0); put('p', 51, 14); put('N', 51, 11); hint(43.5, 8.4, 'Cours, Pic !'); put('X.Y', 54, 14);
+});
+
+level('En même temps !', 'nuit', 56, ({ f, put, gate, gun, tools, target, mill, and, hug, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 55, 0, 1, 18); f('#', 0, 15, 20, 3); put('1.2', 2, 14); tools('epines souffle ficelle');
+  target(12, 12, 0, 100); mill(8, 14, 1, 100); and(0, 1, 2); gate(13, 2); hint(6, 8.4, 'La cible et le moulin\nen même temps !'); put('L', 15, 14);
+  f('K', 18, 4, 1, 8); f('v', 20, 16, 4); f('#', 20, 17, 4, 1); f('K', 24, 5, 1, 10); f('#', 24, 15, 1, 3); f('#', 25, 5, 8, 13); put('b', 22, 11); put('b', 22, 8); put('a', 19, 6);
+  put('L', 27, 4); put('oo', 30, 3); f('m', 33, 15, 12); f('#', 33, 16, 12, 2); gun(48, 8, -1, 90); f('#', 48, 0, 1, 8); f('#', 38, 0, 1, 5); put('b.a', 36, 8); put('oo', 42, 11);
+  f('#', 45, 15, 10, 3); put('L', 46, 14); hug(47, 14, 3); gate(49, 3, 9, 6); put('X.Y', 51, 14);
+});
+
+level('Le grand câlin', 'fete', 66, ({ f, put, gate, lift, gun, fan, tools, target, mill, seesaw, cloud, hug, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 65, 0, 1, 18); f('#', 0, 15, 15, 3); put('1.2', 2, 14); tools('epines souffle ficelle');
+  seesaw(4, 14); put('bb', 5, 5); lift(8, 2, 9, 0); f('#', 10, 6, 5, 9); mill(10, 5, 0, 520); put('L', 12, 5); hint(7, 1.6, 'Pouf, souffle pour\nfaire monter Pic');
+  cloud(15, 6, 3, 6); f('v', 15, 16, 9); f('#', 15, 17, 9, 1); put('aaa', 18, 4); put('bbb', 18, 3);
+  f('#', 24, 11, 15, 7); put('L', 25, 10); gun(33, 10, -1, 70); target(32, 8, 1); gate(34, 1, 7, 4); put('oo', 29, 9); put('L', 35, 10);
+  fan(37, 10, 9); f('v', 39, 16, 14); f('#', 39, 17, 14, 1); f('#', 44, 0, 1, 6); f('#', 49, 13, 1, 4); put('a.b', 46, 9); put('oo', 50, 10);
+  f('#', 53, 15, 12, 3); put('L', 54, 14); hug(56, 14, 2); gate(58, 2); put('X.Y', 60, 14);
 });

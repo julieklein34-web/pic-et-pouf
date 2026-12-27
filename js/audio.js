@@ -35,6 +35,7 @@ const Sound = (() => {
     stomp: t => tone(420, t, .14, 'square', .12, 90), spring: t => tone(180, t, .3, 'sine', .4, 900),
     lever: t => { tone(240, t, .06, 'square', .12); tone(360, t + .07, .08, 'square', .12); }, plate: t => tone(330, t, .1, 'sine', .25, 260),
     melt: t => { tone(900, t, .4, 'sine', .15, 200); tone(1300, t + .08, .3, 'sine', .08, 400); },
+    blow: t => { tone(240, t, .28, 'sine', .22, 520); tone(900, t, .22, 'triangle', .05, 1500); },
     pop: t => { tone(1500, t, .07, 'square', .3, 90); tone(700, t + .08, .3, 'triangle', .2, 160); },
     die: t => { tone(500, t, .4, 'triangle', .3, 90); }, check: t => [659, 784, 988].forEach((f, i) => tone(f, t + i * .08, .25, 'sine', .2)),
     win: t => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .11, .4, 'triangle', .22))

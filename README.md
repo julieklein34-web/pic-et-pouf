@@ -9,6 +9,14 @@ Un cactus qui rêve d'un câlin, un ballon qui a peur des piquants. Jeu de plate
 
 `Échap` : pause. `R` : recommencer le niveau.
 
+## Chapitre 2 : les pouvoirs qu'on se prête (niveaux 11 à 16)
+
+- **Épines** (S) : plantées dans le liège, elles font un escalier pour Pouf ; elles déclenchent aussi les cibles.
+- **Souffle** (↓) : fait tourner les moulins, avancer les nuages et pousse Pic en plein saut.
+- **Ficelle** (S près de Pouf) : Pic s'accroche, Pouf pilote le vol. S ou Z pour lâcher.
+- **Bascule** : Pic saute d'un côté, Pouf s'envole de l'autre.
+- **Câlin** : S et ↓ ensemble sur le tapis au cœur.
+
 ## Installer sur l'écran d'accueil
 
 - **iPhone, iPad** (Safari) : Partager, puis « Sur l'écran d'accueil ».
