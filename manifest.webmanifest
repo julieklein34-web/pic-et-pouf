@@ -1,0 +1,20 @@
+{
+  "name": "Pic et Pouf",
+  "short_name": "Pic et Pouf",
+  "description": "Un cactus et un ballon : jeu de plateforme coopératif à deux joueurs.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#1f9aa3",
+  "theme_color": "#1f9aa3",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icone-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

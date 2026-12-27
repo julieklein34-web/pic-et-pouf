@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pic et Pouf</title>
+<meta name="claude:search" content="Jeu de plateforme coopératif à deux joueurs sur un seul clavier, en français. Pic, un cactus timide en bonnet, et Pouf, un ballon rose échappé de la fête foraine, ramassent des pièces, poussent des caisses, actionnent leviers et dalles et rejoignent leurs deux portes en six niveaux illustrés. Dans l'esprit de Fireboy and Watergirl et de Mario.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Pic le cactus et Pouf le ballon : un jeu de plateforme à deux, sur un seul écran.">
+<meta name="theme-color" content="#1f9aa3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pic et Pouf">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icone-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="jeu" role="img" aria-label="Le jeu Pic et Pouf"></canvas>
+
+<div id="hud" hidden>
+  <strong id="nom"></strong>
+  <span class="puce"><i class="piece"></i><span id="pieces"></span></span>
+  <span class="puce" id="temps"></span>
+  <span class="boutons">
+    <button data-do="refaire" aria-label="Recommencer le niveau" title="Recommencer (R)"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.3-5.200M7 2.500v4.800h4.8"/></svg></button>
+    <button data-do="son"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.5 9.500z"/><path class="onde" d="M15.5 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
+    <button data-do="plein" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button data-do="pause" aria-label="Pause" title="Pause (Échap)"><svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></svg></button>
+  </span>
+</div>
+
+<main class="ecran" id="title">
+  <h1>Pic et Pouf</h1>
+  <div class="centre">
+    <p>Un cactus qui rêve d’un câlin, un ballon qui a peur des piquants. À deux, ils vont jusqu’au bout.</p>
+    <button class="principal" id="jouer">Jouer</button>
+  </div>
+  <div class="touches pic" aria-label="Commandes de Pic">
+    <div class="pave"><kbd class="h">Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></div>
+    <p><b>Pic</b> marche sur les ronces et pousse fort. <span>Z saute, S actionne.</span></p>
+  </div>
+  <nav id="niveaux" aria-label="Choisir un niveau"></nav>
+  <div class="touches pouf" aria-label="Commandes de Pouf">
+    <div class="pave"><kbd class="h">↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div>
+    <p><b>Pouf</b> flotte sur l’eau et plane. <span>↑ saute (maintenu : plane), ↓ actionne.</span></p>
+  </div>
+</main>
+
+<div class="ecran voile" id="pause" hidden><section>
+  <h2>Pause</h2>
+  <p id="aide">Pic : Z Q S D. Pouf : les flèches.<br>S et ↓ actionnent les leviers et, maintenus, tirent les caisses. Marchez contre une caisse pour la pousser. Montez sur la tête de l’autre pour aller plus haut.</p>
+  <button class="principal" data-do="reprendre">Reprendre</button>
+  <div class="rang"><button data-do="refaire">Recommencer</button><button data-do="accueil">Accueil</button></div>
+</section></div>
+
+<div class="ecran voile" id="win" hidden><section>
+  <h2 id="bravo">Niveau réussi !</h2>
+  <ul id="bilan"></ul>
+  <button class="principal" id="suivant" data-do="suivant">Niveau suivant</button>
+  <div class="rang"><button data-do="refaire">Rejouer</button><button data-do="accueil">Accueil</button></div>
+</section></div>
+
+<div id="tourner"><p>Tournez l’écran pour jouer à deux.</p></div>
+
+<div id="tactile" aria-hidden="true">
+  <div class="pic"><button data-t="pic left" tabindex="-1">◀</button><button data-t="pic right" tabindex="-1">▶</button><button data-t="pic act" tabindex="-1">✦</button><button data-t="pic up" tabindex="-1">▲</button></div>
+  <div class="pouf"><button data-t="pouf up" tabindex="-1">▲</button><button data-t="pouf act" tabindex="-1">✦</button><button data-t="pouf left" tabindex="-1">◀</button><button data-t="pouf right" tabindex="-1">▶</button></div>
+</div>
+
+<script src="js/levels.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/heroes.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
