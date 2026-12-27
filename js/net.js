@@ -48,12 +48,12 @@ const Net = (() => {
 
   /* ——— un tic de jeu, quel que soit le mode ——— */
   const run = l => { inStep = true; live = l; try { step(); } finally { inStep = false; net.acting = null; } };
-  const feed = h => { const i = input[me]; i.left = !!(h.b & 1); i.right = !!(h.b & 2); i.up = !!(h.b & 4); i.act = !!(h.b & 8); if (h.e & 1) i.jumpBuf = 8; if (h.e & 2) i.actNow = true; };
+  const feed = h => { const i = input[me]; i.left = !!(h.b & 1); i.right = !!(h.b & 2); i.up = !!(h.b & 4); i.act = !!(h.b & 8); if (h.e & 1) i.jumpBuf = 8; if (h.e & 2) i.actNow = true; if (h.e & 12) i.tir = h.e & 4 ? -1 : 1; };
   net.tick = () => {
     if (!role) return step();
     if (role === 'hote') { if (!linked) return; run(true); ticks++; if (ticks % 2 === 0 && screen_ === 'play') snapshot(); return; }
     if (!mirror || !linked || seq - acked > 45) return; // l'hôte ne répond plus : on attend
-    const h = { s: ++seq, b: (held.left ? 1 : 0) | (held.right ? 2 : 0) | (held.up ? 4 : 0) | (held.act ? 8 : 0), e: (edge.up ? 1 : 0) | (edge.act ? 2 : 0) }; edge = {};
+    const h = { s: ++seq, b: (held.left ? 1 : 0) | (held.right ? 2 : 0) | (held.up ? 4 : 0) | (held.act ? 8 : 0), e: (edge.up ? 1 : 0) | (edge.act ? 2 : 0) | (edge.tir ? edge.tir < 0 ? 4 : 8 : 0) }; edge = {};
     hist.push(h); if (h.b !== lastBits || h.e || seq % 3 === 0) { send({ m: 'touches', s: h.s, b: h.b, e: h.e }); lastBits = h.b; }
     feed(h); run(true); for (const [k, v] of drift) { v.x *= .86; v.y *= .86; if (Math.abs(v.x) + Math.abs(v.y) < .3) drift.delete(k); }
   };
@@ -71,7 +71,7 @@ const Net = (() => {
     if (role === 'hote') { if (!(now && net.acting === mate())) events.push([type, args]); return true; } return live && now && net.acting === me;
   };
   const play0 = Sound.play; Sound.play = n => { if (net.fx('s', [n])) play0(n); };
-  net.press = (a, v) => { if (v && !held[a]) edge[a] = true; held[a] = v; };
+  net.press = (a, v) => { if (a === 'tir') { edge.tir = v; return; } if (v && !held[a]) edge[a] = true; held[a] = v; };
   net.release = () => { held = {}; edge = {}; };
   net.shift = d => { for (const [b, o] of drift) { b.x += d * o.x; b.y += d * o.y; } }; // recalage en douceur, à l'affichage seulement
 
@@ -84,7 +84,7 @@ const Net = (() => {
     let s; try { s = JSON.parse(raw); } catch { return; } if (!isObj(s)) return; heard = performance.now();
     if (s.m === 'adieu') { quit(true); return note('L’autre joueur a quitté la partie.'); }
     if (role === 'hote') {
-      if (s.m === 'touches') { const i = input[mate()], b = s.b | 0; ack = s.s | 0; ackAt = ticks; i.left = !!(b & 1); i.right = !!(b & 2); i.up = !!(b & 4); i.act = !!(b & 8); if (s.e & 1) i.jumpBuf = 8; if (s.e & 2) i.actNow = true; }
+      if (s.m === 'touches') { const i = input[mate()], b = s.b | 0; ack = s.s | 0; ackAt = ticks; i.left = !!(b & 1); i.right = !!(b & 2); i.up = !!(b & 4); i.act = !!(b & 8); if (s.e & 1) i.jumpBuf = 8; if (s.e & 2) i.actNow = true; if (s.e & 12) i.tir = s.e & 4 ? -1 : 1; }
       else if (s.m === 'demande') { if (s.q === 'niveau' && LEVELS[s.v]) startLevel(s.v | 0); else if (s.q === 'ecran' && ['title', 'pause', 'play'].includes(s.v) && (s.v === 'title' || G)) { if (s.v === 'title' || (s.v === 'pause' ? screen_ === 'play' : screen_ === 'pause')) show(s.v); } else if (s.q === 'echange') swap(); }
     } else {
       if (s.m === 'bienvenue') { if (s.v !== VERSION) { quit(); return note('Les deux téléphones n’ont pas la même version. Fermez et rouvrez le jeu sur chacun.'); } tries = 0; setMe(s.toi === 'pic' ? 'pic' : 'pouf'); up(); }

@@ -8,18 +8,21 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ——— écran tactile : les consignes parlent des boutons, pas des touches ——— */
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 if (TOUCH) {
-  for (const l of LEVELS) for (const h of l.hints) h.text = h.text.replace(/\{[SBH]\}/g, k => k === '{H}' ? '▲' : '✦').replace('Pic : Z Q S D\nPouf : les flèches', 'Pic : boutons verts\nPouf : boutons roses').replace('S ou ↓', '✦').replace('↑', '▲');
-  for (const k of document.querySelectorAll('kbd')) k.textContent = { Z: '▲', Q: '◀', S: '✦', D: '▶', '↑': '▲', '←': '◀', '↓': '✦', '→': '▶' }[k.textContent];
-  $('.touches.pic span').textContent = '▲ saute, ✦ actionne.'; $('.touches.pouf span').textContent = '▲ saute (maintenu : plane), ✦ actionne.';
+  const dit = { 'S ou ↓ : actionner': 'Près d’un levier,\ntouchez-le du doigt', 'S ou ↓ maintenu : la tirer': 'Doigt posé dessus : la tirer', 'Pic : Z Q S D\nPouf : les flèches': 'Pic : boutons verts\nPouf : boutons roses',
+    '{S} : Pic lance une épine.\nVise la cible en sautant': 'Touchez la cible : Pic lance\nune épine. Visez en sautant', '{B} : Pouf souffle\nsur les moulins': 'Touchez le moulin :\nPouf souffle dessus', '{S} près de Pouf : Pic attrape\nsa ficelle, Pouf pilote le vol.\n{H} maintenu : planer': 'Pic près de Pouf : touchez Pouf\npour vous envoler. ▲ : planer',
+    '{S} et {B} ensemble': 'doigt posé sur le cœur', '{S} : Pic entre dans le canon.\n{B} : Pouf souffle la mèche !': 'Touchez le canon : Pic y entre.\nEncore : Pouf souffle la mèche !', '{H}': '▲', '↑': '▲' };
+  for (const l of LEVELS) for (const h of l.hints) for (const k in dit) h.text = h.text.replace(k, dit[k]);
+  for (const k of document.querySelectorAll('kbd')) { const v = { Z: '▲', Q: '◀', D: '▶', '↑': '▲', '←': '◀', '→': '▶' }[k.textContent]; if (v) k.textContent = v; else k.style.visibility = 'hidden'; }
+  $('.touches.pic span').textContent = '▲ saute. Touchez les objets.'; $('.touches.pouf span').textContent = '▲ saute (maintenu : plane).';
   $('.centre p').textContent = 'Un cactus qui rêve d’un câlin, un ballon qui a peur des piquants. Un joueur de chaque côté de l’écran !';
-  $('#aide').textContent = 'Pic : boutons verts. Pouf : boutons roses. ✦ actionne les leviers et, maintenu, tire les caisses. Marchez contre une caisse pour la pousser. Montez sur la tête de l’autre pour aller plus haut.';
+  $('#aide').textContent = 'Pic : boutons verts. Pouf : boutons roses. Touchez les objets du doigt pour vous en servir : levier, cible, moulin, canon. Doigt posé sur une caisse : la tirer. Marchez contre une caisse pour la pousser. Montez sur la tête de l’autre pour aller plus haut.';
 }
 for (const l of LEVELS) for (const h of l.hints) h.text = h.text.replace(/\{S\}/g, 'S').replace(/\{B\}/g, '↓').replace(/\{H\}/g, '↑');
 
 /* ——— clavier (e.code : mêmes touches physiques en AZERTY et QWERTY) ——— */
 const KEYS = { KeyA: ['pic', 'left'], KeyD: ['pic', 'right'], KeyW: ['pic', 'up'], KeyS: ['pic', 'act'], ArrowLeft: ['pouf', 'left'], ArrowRight: ['pouf', 'right'], ArrowUp: ['pouf', 'up'], ArrowDown: ['pouf', 'act'] };
 const input = { pic: {}, pouf: {} };
-const press = (who, a, v) => { if (Net.on) { who = Net.me; if (Net.guest) return Net.press(a, v); } const i = input[who]; if (v && !i[a]) { if (a === 'up') i.jumpBuf = 8; if (a === 'act') i.actNow = true; } i[a] = v; };
+const press = (who, a, v) => { if (Net.on) { who = Net.me; if (Net.guest) return Net.press(a, v); } const i = input[who]; if (a === 'tir') { i.tir = v; return; } if (v && !i[a]) { if (a === 'up') i.jumpBuf = 8; if (a === 'act') i.actNow = true; } i[a] = v; };
 const clearInput = () => { input.pic = {}; input.pouf = {}; Net.release(); };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -184,14 +187,14 @@ function stepPlayer(p, i) {
   if (p.dead) { if (--p.dead === 0) { [p.x, p.y] = p.sp; p.h = 46; p.gust = p.shot = 0; p.can = null; p.vx = p.vy = 0; p.ground = null; p.safe = 80; burst(p.x + 12, p.y + 24, 12, p.kind === 'pic' ? ['#a6dc72'] : ['#ff8fb3'], 3); } return; }
   if (p.knock) { p.knock--; i = {}; } if (p.cool) p.cool--;
   if (p.can) { // dans le canon : Pouf doit souffler la mèche
-    const o = p.can; p.x = o.x + 8; p.y = o.y - 26; p.vx = p.vy = 0; p.ground = null; p.face = Math.sign(o.vx); i.actNow = false; if (i.jumpBuf && p.canT-- < 0) { p.can = null; p.y = o.y - 46; } return;
+    const o = p.can; p.x = o.x + 8; p.y = o.y - 26; p.vx = p.vy = 0; p.ground = null; p.face = Math.sign(o.vx); i.actNow = false; i.tir = 0; if (i.jumpBuf && p.canT-- < 0) { p.can = null; p.y = o.y - 46; } return;
   }
   if (p.shot) { i = {}; }
   const dir = (i.right ? 1 : 0) - (i.left ? 1 : 0); if (dir) p.face = dir;
   if (!p.knock) p.vx += (dir * RUN - p.vx) * (p.ground ? .28 : .18); if (Math.abs(p.vx) < .05) p.vx = 0;
   p.pushing = false; p.moving = !!dir; if (p.gust) { p.gust--; if (!p.ground) p.vx = p.gustDir * (RUN + 3.4); else p.gust = 0; }
   // action maintenue contre une caisse : on la tire
-  const grab = i.act && p.ground && G.crates.find(o => Math.abs(o.y - 6 - p.y) < 3 && (Math.abs(o.x - p.x - 24) < 5 || Math.abs(o.x + 40 - p.x) < 5)), side = grab ? Math.sign(grab.x + 8 - p.x) : 0;
+  const grab = i.act && p.ground && crateBy(p), side = grab ? Math.sign(grab.x + 8 - p.x) : 0;
   if (grab) { p.face = side; p.vx = Math.max(-1.9, Math.min(1.9, p.vx)); }
   if (p.shot) p.vx = p.shot; const mx = moveX(p, p.vx, true); if (mx) carry(p, mx, 0); if (p.shot && (Math.abs(mx) < 1 || p.ground)) p.shot = 0;
   if (p.shot && G.t % 2) burst(p.x + 12, p.y + 30, 1, ['#fff', '#ffd76a'], 1.5, 'star');
@@ -226,6 +229,7 @@ function stepPlayer(p, i) {
   }
   p.lever = G.levers.find(l => hit(p, { x: l.x - 12, y: l.y, w: 64, h: 40 }));
   if (i.actNow) { i.actNow = false; if (p.lever) { G.tog[p.lever.ch] ^= 1; Sound.play('lever'); } else if (!p.nearHug && !grab) power(p, dir); }
+  if (i.tir) { if (!p.cling) p.face = i.tir; i.tir = 0; power(p, dir, true); }
   collect(p);
 }
 function collect(p) {
@@ -241,11 +245,11 @@ const fanOn = f => f.ch < 0 || G.act[f.ch];
 /* ——— chapitre 2 : les pouvoirs qu'on se prête ——— */
 const D_ = g => g.D, has = t => G.D.tools.includes(t);
 function puff(x, y, d) { if (!Net.fx('w', [Math.round(x), Math.round(y), d])) return; for (let i = 0; i < 12; i++) G.parts.push({ x: x, y: y + Math.random() * 14, vx: d * (5 + Math.random() * 6), vy: (Math.random() - .5) * 2, r: 2 + Math.random() * 3, c: 'rgba(255,255,255,.85)', l: 1, d: .035, g: 0 }); }
-function power(p, dir) {
+function power(p, dir, direct) { // direct : l'objet visé a été touché du doigt, on ne prend ni la ficelle ni le canon
   if (p.cool) return;
   if (p.kind === 'pic') {
-    const q = G.pouf; if (has('ficelle') && !q.dead && Math.hypot(q.x - p.x, q.y - p.y) < 85 && !G.cannons.some(o => near(p, o))) return grabRope();
-    const o = G.cannons.find(o => near(p, o)); if (o && p.ground) { p.can = o; p.canT = 0; input.pic.jumpBuf = 0; Sound.play('lever'); return; }
+    const q = G.pouf; if (!direct && has('ficelle') && !q.dead && Math.hypot(q.x - p.x, q.y - p.y) < 85 && !G.cannons.some(o => near(p, o))) return grabRope();
+    const o = G.cannons.find(o => near(p, o)); if (!direct && o && p.ground) { p.can = o; p.canT = 0; input.pic.jumpBuf = 0; Sound.play('lever'); return; }
     if (!has('epines')) return; const d = p.cling ? -Math.sign(dir) : p.face; p.cool = 16; Sound.play('jump2'); G.spines.push({ x: p.x + 12 + d * 16, y: p.y + 22, d }); p.vx -= d * .8;
   } else if (has('souffle')) {
     p.cool = 20; p.puff = 14; Sound.play('blow'); const d = p.face, z = { x: d > 0 ? p.x + 20 : p.x - 204, y: p.y - 34, w: 208, h: 96 };
@@ -257,6 +261,7 @@ function power(p, dir) {
     const q = G.pic; if (!q.dead && !q.can && !G.rope && !q.shot && !q.ground && hit({ ...z, y: p.y - 190, h: 260 }, q)) { q.gust = 24; q.gustDir = d; burst(q.x + 12, q.y + 24, 8, ['#fff'], 3); }
   }
 }
+const crateBy = p => G.crates.find(o => Math.abs(o.y - 6 - p.y) < 3 && (Math.abs(o.x - p.x - 24) < 5 || Math.abs(o.x + 40 - p.x) < 5));
 const near = (p, o) => Math.abs(p.x + 12 - o.x - 20) < 34 && Math.abs(p.y + 46 - o.y - 40) < 12;
 function stepGhosts() {
   const p = G.pic, py = p.y + p.h - 24, px = p.x + 12;
@@ -308,7 +313,7 @@ function grabRope() {
 function release() { const p = G.pic, q = G.pouf; if (!G.rope) return; G.rope = false; p.h = 46; p.y += 48; q.x = p.x; q.y = p.y - 48; q.vy = Math.min(1, p.vy); q.air = 1; p.cool = q.cool = 14; p.ground = q.ground = null; }
 function stepPair(ip, iq) {
   const p = G.pic, q = G.pouf; if (G.won) ip = iq = {}; for (const b of [p, q]) if (b.safe) b.safe--;
-  if (ip.actNow || ip.jumpBuf) { ip.actNow = false; ip.jumpBuf = 0; return release(); } if (q.cool) q.cool--; if (iq.actNow) { iq.actNow = false; if (!p.nearHug) power(q, 0); }
+  if (ip.actNow || ip.jumpBuf) { ip.actNow = false; ip.jumpBuf = 0; return release(); } if (q.cool) q.cool--; if (iq.actNow) { iq.actNow = false; if (!p.nearHug) power(q, 0); } ip.tir = 0; if (iq.tir) { p.face = q.face = iq.tir; iq.tir = 0; power(q, 0, true); }
   const dir = Math.sign((iq.right ? 1 : 0) - (iq.left ? 1 : 0) || (p.ground ? (ip.right ? 1 : 0) - (ip.left ? 1 : 0) : 0)); if (dir) p.face = q.face = dir;
   p.vx += (dir * 3.5 - p.vx) * (p.ground ? .25 : .1); if (Math.abs(p.vx) < .05) p.vx = 0; p.moving = !!dir; const mx = moveX(p, p.vx); if (Math.abs(mx) < Math.abs(p.vx) * .5) p.vx = mx; p.run += Math.abs(mx) * .085;
   if (p.ground) p.coyote = 7; else if (p.coyote) p.coyote--;
@@ -332,9 +337,9 @@ function render() {
   const xs = L.map(p => p.x + 12), ys = L.map(p => p.y + 23), mx_ = (Math.min(...xs) + Math.max(...xs)) / 2, my_ = (Math.min(...ys) + Math.max(...ys)) / 2;
   let mx = mx_, my = my_; const solo = Math.max(700, 480 * asp); // chacun son écran : on suit son personnage, et l'autre tant qu'il est proche
   if (duo) { const p = g[Net.me], q = g[Net.mate], px = p.x + 12, py = p.y + 23, d = Math.max(Math.abs(q.x - p.x) / solo, Math.abs(q.y - p.y) / (solo / asp)), w = q.dead ? 0 : Math.max(0, Math.min(1, (.8 - d) / .3)) / 2; mx = px + (q.x - p.x) * w; my = py + (q.y - p.y) * w; }
-  const want = duo ? Math.min(LW, solo) : Math.min(LW, Math.max(900, 560 * asp, Math.max(...xs) - Math.min(...xs) + 420, (Math.max(...ys) - Math.min(...ys) + 330) * asp));
+  const want = duo ? Math.min(LW, solo) : Math.min(LW, Math.max(900, 560 * asp, Math.max(...xs) - Math.min(...xs) + 420, (Math.max(...ys) - Math.min(...ys) + 330) * asp, TOUCH ? (Math.max(...ys) - Math.min(...ys) + 170) / Math.max(.15, 1 / asp - 150 / vw) : 0));
   if (!g.cam) g.cam = { x: mx, y: my, w: want }; const k = calm ? 1 : .07; g.cam.x += (mx - g.cam.x) * k; g.cam.y += (my - g.cam.y) * k; g.cam.w += (want - g.cam.w) * k * .7;
-  const W = g.cam.w, h = W / asp, z = vw / W, x = Math.max(0, Math.min(LW - W, g.cam.x - W / 2)), low = H + (TOUCH ? (duo ? 104 : 90) / z : 0), y = h >= low ? low - h : Math.max(0, Math.min(low - h, g.cam.y - h * .6)); // place pour les boutons tactiles
+  const W = g.cam.w, h = W / asp, z = vw / W, x = Math.max(0, Math.min(LW - W, g.cam.x - W / 2)), pad = TOUCH ? (duo ? 108 : 98) / z : 0, low = H + pad, y_ = h >= low ? low - h : Math.max(0, Math.min(low - h, g.cam.y - h * .6)), y = pad ? Math.max(y_, Math.min(low - h, (duo ? g[Net.me].y + 23 : Math.max(...ys)) + 50 + pad - h)) : y_; g.view = { x, y, z }; // place pour les boutons tactiles
   const sh = calm ? 0 : g.shake;
   c.setTransform(dpr, 0, 0, dpr, 0, 0); drawSky(c, vw, vh, g.th, x * z, clock);
   c.setTransform(dpr * z, 0, 0, dpr * z, (-x * z + Math.sin(g.t * 2.1) * sh) * dpr, (-y * z + Math.cos(g.t * 2.7) * sh) * dpr);
@@ -362,7 +367,7 @@ function render() {
     if (p.ground) { c.globalAlpha = .25; dot(c, 0, 0, 14, 3, '#000'); c.globalAlpha = 1; }
     if (p.safe) c.globalAlpha = .55 + .45 * Math.sin(p.safe * .6);
     drawHero(c, p.kind, { t: clock, run: p.run, moving: p.moving, vx: p.vx, vy: g.rope && p.kind === 'pic' ? 6 : p.ground ? 0 : p.vy, ground: !!p.ground && !(g.rope && p.kind === 'pic' && !p.moving), face: p.face, push: p.pushing || p.cling, glide: p.glide || (p.puff > 0 && p.puff--), air: p.air, happy: !!g.won || g.hugs.some(h => h.n > 0), sx: p.sx }); c.restore();
-    if (p.lever && !g.won) { const Y = p.y - 34 + Math.sin(t * 5) * 2; box(c, p.x - 2, Y, 28, 26, 6, '#fff', 2); c.fillStyle = INK; c.font = '800 17px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(TOUCH ? '✦' : p.kind === 'pic' ? 'S' : '↓', p.x + 12, Y + 14); }
+    if (!TOUCH && p.lever && !g.won) { const Y = p.y - 34 + Math.sin(t * 5) * 2; box(c, p.x - 2, Y, 28, 26, 6, '#fff', 2); c.fillStyle = INK; c.font = '800 17px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.kind === 'pic' ? 'S' : '↓', p.x + 12, Y + 14); }
   }
   if (g.veil) {
     const q = g.D.secret, v = g.veil, X = q.x * T, Y = q.y * T, inn = g.pl.some(p => !p.dead && p.x + 20 > X && p.x + 4 < X + q.w * T && p.y + p.h > Y + 4 && p.y < Y + q.h * T); if (inn && !v.seen) { v.seen = true; Sound.play('check'); }
@@ -370,6 +375,7 @@ function render() {
   }
   for (const o of g.cannons) { drawCannon(c, o, g.pic.can === o, t); if (o.fire) o.fire--; }
   if (g.D.dark) drawDark(c, g, x, y, W, h, t); for (const o of g.ghosts) drawGhost(c, o, t);
+  if (TOUCH && screen_ === 'play') { drawSpots(c); showPow(); }
   for (const p of g.parts) { c.globalAlpha = Math.max(0, p.l); if (p.shape === 'flower') flowerIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'wind') windIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'star') starIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'heart') heartIcon(c, p.x, p.y, p.r * 1.4, p.c); else if (p.shape === 'brick') { c.fillStyle = p.c; c.fillRect(p.x - p.r, p.y - p.r, p.r * 2.4, p.r * 1.8); } else if (p.shape === 'coin') drawCoin(c, 'o', p.x, p.y, t * 4); else dot(c, p.x, p.y, p.r, p.r, p.c); } c.globalAlpha = 1;
   if (duo) { c.setTransform(dpr, 0, 0, dpr, 0, 0); const q = g[Net.mate]; Net.arrow(c, (q.x + 12 - x) * z, (q.y + 23 - y) * z, clock); }
   const txt = (s, v) => { const e = $(s); if (e.textContent !== v) e.textContent = v; };
@@ -437,9 +443,65 @@ document.addEventListener('click', e => {
   }
 });
 function labels() { for (const b of document.querySelectorAll('[data-do=son]')) { b.setAttribute('aria-pressed', Sound.on); b.setAttribute('aria-label', Sound.on ? 'Couper le son' : 'Remettre le son'); b.classList.toggle('off', !Sound.on); } }
-for (const b of document.querySelectorAll('#tactile button')) { // écrans tactiles
-  const [w, a] = b.dataset.t.split(' '); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(w, a, true); });
-  for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => press(w, a, false));
+/* écrans tactiles : le pouce peut glisser de ◀ à ▶ sans se lever */
+for (const b of document.querySelectorAll('#tactile [data-t]')) {
+  const [w, a] = b.dataset.t.split(' '), box_ = b.parentNode, held = new Map();
+  const mark = (x, v) => { press(w, x, v); box_.querySelector(`[data-t$=${x}]`).classList.toggle('on', v); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); held.set(e.pointerId, a); mark(a, true); });
+  if (a === 'left' || a === 'right') b.addEventListener('pointermove', e => {
+    const was = held.get(e.pointerId); if (!was) return; const m = box_.querySelector('[data-t$=right]').getBoundingClientRect().left, now = e.clientX < m - 4 ? 'left' : e.clientX > m + 4 ? 'right' : was;
+    if (now !== was) { mark(was, false); mark(now, true); held.set(e.pointerId, now); }
+  });
+  for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, e => { const x = held.get(e.pointerId); if (x) { held.delete(e.pointerId); mark(x, false); } });
+}
+/* Chacun son téléphone : à côté du saut, un bouton pour le pouvoir du personnage, s'il en a un ici. */
+function myPow() {
+  const p = G[Net.me]; if (!p) return ''; if (p.kind === 'pouf') return has('souffle') ? 'Souffler' : '';
+  return G.rope ? 'Lâcher' : has('epines') ? 'Épine' : has('ficelle') && Math.hypot(G.pouf.x - p.x, G.pouf.y - p.y) < 85 ? 'Ficelle' : '';
+}
+const POW = $('#pouvoir'); let powWas = '';
+function showPow() { const s = Net.on ? myPow() : ''; if (s === powWas) return; powWas = s; POW.classList.toggle('utile', !!s); if (s) POW.querySelector('small').textContent = s; }
+POW.addEventListener('pointerdown', e => {
+  e.preventDefault(); const s = G && Net.on && screen_ === 'play' ? myPow() : ''; if (!s) return; POW.classList.add('on');
+  if (s === 'Épine' || s === 'Souffler') press(Net.me, 'tir', G[Net.me].face || 1); else { press(Net.me, 'act', true); press(Net.me, 'act', false); }
+});
+for (const n of ['pointerup', 'pointercancel', 'pointerleave']) POW.addEventListener(n, () => POW.classList.remove('on'));
+/* On touche directement les objets. spot : ce que p peut actionner là où il est, et où (même ordre de priorité que dans le moteur) */
+function spot(p) {
+  if (p.dead || G.won || p.can) return null; const pic = p.kind === 'pic', q = pic ? G.pouf : G.pic;
+  const h = p.nearHug && G.hugs.find(h => !G.latch[h.ch] && Math.abs(p.x + 12 - h.x - 20) < 62), heart = h && { x: h.x + 20, y: h.y + 4, r: 62, hold: true, hug: true };
+  if (G.rope) return heart || (pic ? { x: p.x + 12, y: p.y + 40, r: 60, quiet: true } : null);
+  if (p.lever) return { x: p.lever.x + 20, y: p.lever.y + 22 }; if (heart) return heart;
+  const k = p.ground && crateBy(p); if (k) return { x: k.x + 20, y: k.y + 20, hold: true }; if (!pic) return null;
+  if (has('ficelle') && !q.dead && Math.hypot(q.x - p.x, q.y - p.y) < 85 && !G.cannons.some(o => near(p, o))) return { x: q.x + 12, y: q.y + 20 };
+  const o = p.ground && G.cannons.find(o => near(p, o)); return o ? { x: o.x + 20, y: o.y + 10 } : null;
+}
+function touchWorld(x, y) { // rend les personnages qui agissent : [qui, action, valeur]
+  const R = Math.max(42, 34 / G.view.z), far = o => Math.hypot(x - o.x, y - o.y), me = Net.on ? [G[Net.me]] : G.pl, on = [];
+  const s = me.map(p => [p, spot(p)]).filter(([, o]) => o && far(o) < Math.max(R, o.r || 0)).sort((a, b) => far(a[1]) - far(b[1]));
+  if (s.length) return s.filter(([, o], i) => !i || (o.hug && s[0][1].hug)).map(([p]) => [p.kind, 'act', true]);
+  for (const m of G.mills) on.push({ x: m.x + 20, y: m.y + 14 }); for (const h of G.ghosts) if (!h.off) on.push(h); for (const m of G.movers) if (m.kind === 'cloud') on.push({ x: Math.max(m.x, Math.min(m.x + m.w, x)), y: m.y + 14 });
+  if (G.pic.can) on.push({ x: G.pic.can.x + 20, y: G.pic.can.y + 10 }); else if (!G.pic.ground && !G.rope) on.push({ x: G.pic.x + 12, y: G.pic.y + 24 });
+  const air = on.some(o => far(o) < R), can = { pic: has('epines') && !G.rope && !G.pic.can, pouf: has('souffle') }, who = Net.on ? Net.me : can.pouf && (air || !can.pic) ? 'pouf' : 'pic';
+  if (!can[who] || G[who].dead || G.won) return []; return [[who, 'tir', x < G[who].x + 12 ? -1 : 1]];
+}
+if (TOUCH) {
+  const held = new Map();
+  cv.addEventListener('pointerdown', e => {
+    if (screen_ !== 'play' || !G?.view) return; e.preventDefault(); const v = G.view, x = v.x + e.clientX / v.z, y = v.y + e.clientY / v.z, l = touchWorld(x, y);
+    G.tap = { x, y, t: clock, ok: !!l.length }; for (const [w, a, n] of l) press(w, a, n); const h = l.filter(o => o[1] === 'act'); if (h.length) { cv.setPointerCapture(e.pointerId); held.set(e.pointerId, h); }
+  });
+  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { for (const [w, a] of held.get(e.pointerId) || []) press(w, a, false); held.delete(e.pointerId); });
+}
+/* Un anneau doré entoure ce qu'on peut toucher maintenant ; une onde répond au doigt. */
+function drawSpots(c) {
+  const ring = o => { const r = 29 + Math.sin(clock * 5) * 2.5; for (const [w, col] of [[7, INK], [3.6, '#ffc83d']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(o.x, o.y, r, 0, Math.PI * 2); c.stroke(); } };
+  for (const p of Net.on ? [G[Net.me]] : G.pl) {
+    const s = spot(p); if (s) { if (!s.quiet) ring(s); continue; } if (p.dead || G.won) continue;
+    if (p.kind === 'pouf' && has('souffle')) { if (G.pic.can) ring({ x: G.pic.can.x + 20, y: G.pic.can.y + 10 }); for (const m of G.mills) if (!(m.on > 0) && Math.abs(m.x + 8 - p.x) < 190 && m.y + 40 > p.y - 34 && m.y - 14 < p.y + 62) ring({ x: m.x + 20, y: m.y + 14 }); }
+    if (p.kind === 'pic' && has('epines') && !G.rope) for (const o of G.targets) if (!(o.on > 0) && Math.abs(o.x - p.x) < 420 && Math.abs(o.y - p.y) < 130) ring({ x: o.x + 20, y: o.y + 20 });
+  }
+  const q = G.tap, a = q ? (clock - q.t) / .35 : 1; if (a < 1) { c.globalAlpha = 1 - a; c.strokeStyle = q.ok ? '#ffc83d' : '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(q.x, q.y, 10 + a * 34, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
 }
 
 let last = 0, acc = 0;

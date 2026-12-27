@@ -1,5 +1,5 @@
 /* Jeu hors connexion : le réseau d'abord (toujours la dernière version), la copie locale sinon. */
-const CACHE = 'pic-et-pouf-8';
+const CACHE = 'pic-et-pouf-9';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/levels.js', 'js/audio.js', 'js/heroes.js', 'js/world.js', 'js/net.js', 'js/game.js',
   'fonts/baloo2.woff2', 'fonts/londrina-400.woff2', 'fonts/londrina-900.woff2', 'icons/icone-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

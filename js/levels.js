@@ -208,7 +208,7 @@ level('La bascule', 'jour', 49, ({ secret, f, put, gate, lift, seesaw, gun, hint
 
 level('La ficelle', 'couchant', 63, ({ secret, f, put, gate, fan, tools, hug, hint }) => {
   f('#', 0, 0, 1, 18); f('#', 62, 0, 1, 18); f('#', 0, 15, 12, 3); put('1.2', 2, 14); tools('ficelle');
-  hint(4.5, 8.4, '{S} près de Pouf : Pic attrape\nsa ficelle, Pouf pilote le vol.\n{H} maintenu : planer'); fan(9, 14, 10);
+  hint(4.5, 9.7, '{S} près de Pouf : Pic attrape\nsa ficelle, Pouf pilote le vol.\n{H} maintenu : planer'); fan(9, 14, 10);
   f('#', 16, 0, 1, 7); put('o.o.o', 14, 9); put('oo', 20, 12);
   f('#', 24, 15, 15, 3); put('L', 25, 14); fan(28, 14, 11); f('#', 31, 7, 7, 8); put('L', 33, 6); put('ab', 35, 5);
   f('s', 39, 15, 4); f('m', 43, 15, 8); f('#', 38, 15, 1, 3); f('#', 39, 16, 24, 2); f('#', 46, 12, 1, 4); put('a.b', 41, 9); put('oo', 48, 11);
