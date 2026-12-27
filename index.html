@@ -5,7 +5,7 @@
 <title>Pic et Pouf</title>
 <meta name="claude:search" content="Jeu de plateforme coopératif à deux joueurs sur un seul clavier, en français. Pic, un cactus timide en bonnet, et Pouf, un ballon rose échappé de la fête foraine, ramassent des tickets de manège, poussent des caisses, actionnent leviers et dalles et rejoignent leurs deux portes en vingt-deux niveaux et un boss illustrés. Jeu de réflexion et d'adresse à deux, dans une fête foraine du désert,.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Pic le cactus et Pouf le ballon : un jeu de plateforme à deux, sur un seul écran.">
+<meta name="description" content="Pic le cactus et Pouf le ballon : un jeu de plateforme à deux, sur un seul écran ou sur deux téléphones.">
 <meta name="theme-color" content="#1f9aa3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -36,6 +36,7 @@
   <div class="centre">
     <p>Un cactus qui rêve d’un câlin, un ballon qui a peur des piquants. À deux, ils vont jusqu’au bout.</p>
     <button class="principal" id="jouer">Jouer</button>
+    <button id="duo-bouton" data-duo="ouvrir">À deux téléphones</button>
   </div>
   <div class="touches pic" aria-label="Commandes de Pic">
     <div class="pave"><kbd class="h">Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></div>
@@ -65,6 +66,36 @@
   <div class="rang"><button data-do="refaire">Rejouer</button><button data-do="accueil">Accueil</button></div>
 </section></div>
 
+<div class="ecran voile" id="duo" hidden><section>
+  <h2>À deux téléphones</h2>
+  <p id="duo-note" role="status"></p>
+  <div data-etape="choix">
+    <p>Chacun son écran, dans le même monde. L’un crée la partie, l’autre entre le code.</p>
+    <button class="principal" data-duo="creer">Créer une partie</button>
+    <form id="duo-form"><label for="duo-saisie">J’ai un code</label><input id="duo-saisie" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button>Rejoindre</button></form>
+    <p class="fin">Les téléphones se trouvent grâce à PeerJS, un service gratuit qui voit leur adresse internet.</p>
+  </div>
+  <div data-etape="creation liaison" hidden><p id="duo-etat"></p></div>
+  <div data-etape="attente" hidden>
+    <p>Donnez ce code à l’autre joueur :</p>
+    <strong id="duo-code"></strong>
+    <button class="principal" id="duo-lien" data-duo="partager">Envoyer le lien</button>
+    <p class="fin">En attente de l’autre téléphone. Gardez cet écran ouvert.</p>
+  </div>
+  <div data-etape="relie" hidden>
+    <p><b>Vous êtes reliés !</b> <span id="duo-moi"></span></p>
+    <button class="principal" data-duo="fermer">Choisir un niveau</button>
+    <div class="rang"><button data-duo="echange">Échanger les rôles</button><button data-duo="quitter">Se séparer</button></div>
+  </div>
+  <div class="rang" data-etape="choix creation liaison attente"><button data-duo="fermer">Retour</button></div>
+</section></div>
+
+<div class="ecran voile" id="perdu" hidden><section>
+  <h2>Où es-tu ?</h2>
+  <p>La liaison avec l’autre téléphone est coupée. Votre partie est gardée : elle reprendra dès son retour.</p>
+  <div class="rang"><button data-duo="quitter">Quitter</button></div>
+</section></div>
+
 <div id="tourner"><p>Tournez l’écran pour jouer à deux.</p></div>
 
 <div id="tactile" aria-hidden="true">
@@ -72,10 +103,12 @@
   <div class="pouf"><button data-t="pouf up" tabindex="-1">▲</button><button data-t="pouf act" tabindex="-1">✦</button><button data-t="pouf left" tabindex="-1">◀</button><button data-t="pouf right" tabindex="-1">▶</button></div>
 </div>
 
+<script>const $ = s => document.querySelector(s);</script>
 <script src="js/levels.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/heroes.js"></script>
 <script src="js/world.js"></script>
+<script src="js/net.js"></script>
 <script src="js/game.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

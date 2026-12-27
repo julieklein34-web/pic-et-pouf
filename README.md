@@ -9,6 +9,11 @@ Un cactus qui rêve d'un câlin, un ballon qui a peur des piquants. Jeu de plate
 
 `Échap` : pause. `R` : recommencer le niveau.
 
+## À deux téléphones
+
+« À deux téléphones » sur l'accueil : l'un crée la partie, l'autre entre le code (ou ouvre le lien). Chacun a son personnage et sa caméra, dans le même monde. Pause, niveau suivant et recommencer agissent sur les deux.
+`js/net.js` relie les téléphones directement (WebRTC), avec [PeerJS](https://peerjs.com) (licence MIT) pour la mise en relation. Rien n'est contacté tant qu'on n'utilise pas ce mode.
+
 ## Chapitre 2 : les pouvoirs qu'on se prête (niveaux 11 à 16)
 
 - **Épines** (S) : plantées dans le liège, elles font un escalier pour Pouf ; elles déclenchent aussi les cibles.

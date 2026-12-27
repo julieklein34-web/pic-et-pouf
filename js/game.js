@@ -1,5 +1,4 @@
 /* Règles, physique, caméra et écrans. */
-const $ = s => document.querySelector(s);
 const cv = $('#jeu'), cx = cv.getContext('2d');
 const GRAV = .62, JUMP = 13, RUN = 4.2, EPS = .01;
 let G = null, screen_ = 'title', clock = 0, save = {};
@@ -20,8 +19,8 @@ for (const l of LEVELS) for (const h of l.hints) h.text = h.text.replace(/\{S\}/
 /* ——— clavier (e.code : mêmes touches physiques en AZERTY et QWERTY) ——— */
 const KEYS = { KeyA: ['pic', 'left'], KeyD: ['pic', 'right'], KeyW: ['pic', 'up'], KeyS: ['pic', 'act'], ArrowLeft: ['pouf', 'left'], ArrowRight: ['pouf', 'right'], ArrowUp: ['pouf', 'up'], ArrowDown: ['pouf', 'act'] };
 const input = { pic: {}, pouf: {} };
-const press = (who, a, v) => { const i = input[who]; if (v && !i[a]) { if (a === 'up') i.jumpBuf = 8; if (a === 'act') i.actNow = true; } i[a] = v; };
-const clearInput = () => { input.pic = {}; input.pouf = {}; };
+const press = (who, a, v) => { if (Net.on) { who = Net.me; if (Net.guest) return Net.press(a, v); } const i = input[who]; if (v && !i[a]) { if (a === 'up') i.jumpBuf = 8; if (a === 'act') i.actNow = true; } i[a] = v; };
+const clearInput = () => { input.pic = {}; input.pouf = {}; Net.release(); };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = KEYS[e.code];
@@ -31,10 +30,10 @@ addEventListener('keydown', e => {
     if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); show('pause'); }
     if (e.code === 'KeyR') startLevel(G.n);
   } else if (e.code === 'Escape' && screen_ === 'pause') show('play');
-  else if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) { const b = $('.ecran:not([hidden]) .principal'); if (b) { e.preventDefault(); b.click(); } }
+  else if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) { const b = [...document.querySelectorAll('.ecran .principal')].find(b => b.offsetParent || b.getClientRects().length); if (b && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); b.click(); } }
 });
 addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) press(k[0], k[1], false); });
-addEventListener('blur', () => { clearInput(); if (screen_ === 'play') show('pause'); });
+addEventListener('blur', () => { clearInput(); if (Net.on) return; if (screen_ === 'play') show('pause'); });
 
 /* ——— chargement d'un niveau ——— */
 function makeGame(n) {
@@ -62,11 +61,11 @@ function makeGame(n) {
   g.spines = []; g.perches = []; g.rope = false; g.latch = [0, 0, 0, 0]; g.pl = [g.pic, g.pouf]; g.cam = null; return g;
 }
 function startLevel(n) {
-  clearInput(); G = makeGame(n); const sq = G.D.secret; G.static = buildTerrain({ W: G.W, grid: G.grid, secret: sq }, G.th, 1.75);
+  if (Net.defer('niveau', n)) return; clearInput(); G = makeGame(n); const sq = G.D.secret; G.static = buildTerrain({ W: G.W, grid: G.grid, secret: sq }, G.th, 1.75);
   if (sq) { // le faux mur, dessiné par-dessus et effacé quand on y entre
     const full = G.grid.map((r, y) => r.map((k, x) => x >= sq.x && x < sq.x + sq.w && y >= sq.y && y < sq.y + sq.h ? '#' : k)); G.veil = { a: 1, cv: buildTerrain({ W: G.W, grid: full }, G.th, 1.75, sq) };
   }
-  $('#nom').textContent = G.D.name; show('play');
+  $('#nom').textContent = G.D.name; Net.did('niveau', n); show('play');
 }
 
 /* ——— collisions ——— */
@@ -109,7 +108,7 @@ function carry(o, dx, dy, depth = 0) { // ce qui est posé dessus suit le mouvem
 function touch(b, x, y, k) { if ((k === 'I' && b.kind === 'pic') || (k === 'E' && b.kind === 'pouf')) { const id = x + ',' + y; if (!G.melt.has(id)) { G.melt.set(id, 0); Sound.play('melt'); } } }
 
 /* ——— effets ——— */
-function burst(x, y, n, cols, sp = 4, shape = 'dot') { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = sp * (.3 + Math.random() * .7); G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * .3, r: 2 + Math.random() * 3.5, c: cols[i % cols.length], l: 1, d: .02 + Math.random() * .025, g: .14, shape }); } }
+function burst(x, y, n, cols, sp = 4, shape = 'dot') { if (!Net.fx('b', [Math.round(x), Math.round(y), n, cols, sp, shape])) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = sp * (.3 + Math.random() * .7); G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * .3, r: 2 + Math.random() * 3.5, c: cols[i % cols.length], l: 1, d: .02 + Math.random() * .025, g: .14, shape }); } }
 function gain(k, x, y) { G.coins++; Sound.play('coin'); burst(x, y, 9, k === 'b' ? ['#ffd9e5', '#ff6796'] : k === 'a' ? ['#ff6fa3', '#a6dc72'] : ['#fff0a0', '#ffb52e'], 3, k === 'b' ? 'wind' : k === 'a' ? 'flower' : 'star'); }
 function kill(p) {
   if (p.dead || G.won) return; if (G.rope) release(); p.dead = 55; G.falls++; G.shake = 7; Sound.play(p.kind === 'pic' ? 'die' : 'pop');
@@ -146,7 +145,7 @@ function step() {
   // caisses
   for (const c of g.crates) { c.vy = Math.min(14, c.vy + GRAV); const r = moveY(c, c.vy); if (r.g) { if (c.vy > 5) { g.shake = 4; Sound.play('bump'); } c.vy = 0; } c.ground = r.g; if (c.y > ROWS * T + 80) { [c.x, c.y] = c.home; c.vy = 0; } }
   // personnages
-  if (g.rope) stepPair(input.pic, input.pouf); else for (const p of g.pl) { stepPlayer(p, g.won ? {} : input[p.kind]); if (g.rope) break; }
+  if (g.rope) stepPair(input.pic, input.pouf); else for (const p of g.pl) { Net.acting = p.kind; stepPlayer(p, g.won ? {} : input[p.kind]); Net.acting = null; if (g.rope) break; }
   stepSpines(); stepGhosts(); if (g.boss) stepBoss(g.boss);
   // autos-tamponneuses : on monte dessus, elles bousculent Pouf, Pic les crève
   for (const f of g.cars) {
@@ -178,7 +177,7 @@ function step() {
   // arrivée
   for (const d of g.doors) { const p = d.pic ? g.pic : g.pouf, z = { x: d.x + 4, y: d.y - 10, w: 32, h: 48 }; d.in = !p.dead && p.ground && hit(p, z); d.open += ((d.in ? 1 : 0) - d.open) * .15; }
   if (!g.won && g.doors.every(d => d.in)) { g.won = 1; Sound.play('win'); for (const d of g.doors) burst(d.x + 20, d.y, 30, ['#ff5f98', '#ffc83d', '#8fd45a', '#fff'], 7, 'heart'); }
-  if (g.won && ++g.won === 85) finish();
+  if (g.won && ++g.won === 85 && !Net.guest) finish();
 }
 function stepPlayer(p, i) {
   if (p.safe) p.safe--;
@@ -241,6 +240,7 @@ const fanOn = f => f.ch < 0 || G.act[f.ch];
 
 /* ——— chapitre 2 : les pouvoirs qu'on se prête ——— */
 const D_ = g => g.D, has = t => G.D.tools.includes(t);
+function puff(x, y, d) { if (!Net.fx('w', [Math.round(x), Math.round(y), d])) return; for (let i = 0; i < 12; i++) G.parts.push({ x: x, y: y + Math.random() * 14, vx: d * (5 + Math.random() * 6), vy: (Math.random() - .5) * 2, r: 2 + Math.random() * 3, c: 'rgba(255,255,255,.85)', l: 1, d: .035, g: 0 }); }
 function power(p, dir) {
   if (p.cool) return;
   if (p.kind === 'pic') {
@@ -249,7 +249,7 @@ function power(p, dir) {
     if (!has('epines')) return; const d = p.cling ? -Math.sign(dir) : p.face; p.cool = 16; Sound.play('jump2'); G.spines.push({ x: p.x + 12 + d * 16, y: p.y + 22, d }); p.vx -= d * .8;
   } else if (has('souffle')) {
     p.cool = 20; p.puff = 14; Sound.play('blow'); const d = p.face, z = { x: d > 0 ? p.x + 20 : p.x - 204, y: p.y - 34, w: 208, h: 96 };
-    for (let i = 0; i < 12; i++) G.parts.push({ x: p.x + 12 + d * 16, y: p.y + 14 + Math.random() * 14, vx: d * (5 + Math.random() * 6), vy: (Math.random() - .5) * 2, r: 2 + Math.random() * 3, c: 'rgba(255,255,255,.85)', l: 1, d: .035, g: 0 });
+    puff(p.x + 12 + d * 16, p.y + 14, d);
     for (const m of G.mills) if (hit(z, { x: m.x, y: m.y - 14, w: 40, h: 54 })) { if (!(m.on > 0)) Sound.play('lever'); m.on = m.time; }
     for (const m of G.movers) if (m.kind === 'cloud' && hit(z, m)) { m.v = Math.max(-3.2, Math.min(3.2, (m.v || 0) + d * 3)); m.idle = 0; }
     for (const h of G.ghosts) if (!h.off && hit({ ...z, y: p.y - 90, h: 190, x: z.x - 20, w: 248 }, { x: h.x - 18, y: h.y - 20, w: 36, h: 40 })) { h.off = 260; h.vx = d * 7; Sound.play('melt'); burst(h.x, h.y, 16, ['#fff', '#d9d2ff'], 4); }
@@ -328,11 +328,13 @@ addEventListener('resize', resize); resize();
 
 function render() {
   const g = G, c = cx, asp = vw / vh, H = ROWS * T, LW = g.W * T, t = g.t / 60;
-  const live = g.pl.filter(p => !p.dead), L = live.length ? live : g.pl;
-  const xs = L.map(p => p.x + 12), ys = L.map(p => p.y + 23), mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
-  const want = Math.min(LW, Math.max(900, 560 * asp, Math.max(...xs) - Math.min(...xs) + 420, (Math.max(...ys) - Math.min(...ys) + 330) * asp));
+  const duo = Net.on, live = g.pl.filter(p => !p.dead), L = live.length ? live : g.pl;
+  const xs = L.map(p => p.x + 12), ys = L.map(p => p.y + 23), mx_ = (Math.min(...xs) + Math.max(...xs)) / 2, my_ = (Math.min(...ys) + Math.max(...ys)) / 2;
+  let mx = mx_, my = my_; const solo = Math.max(700, 480 * asp); // chacun son écran : on suit son personnage, et l'autre tant qu'il est proche
+  if (duo) { const p = g[Net.me], q = g[Net.mate], px = p.x + 12, py = p.y + 23, d = Math.max(Math.abs(q.x - p.x) / solo, Math.abs(q.y - p.y) / (solo / asp)), w = q.dead ? 0 : Math.max(0, Math.min(1, (.8 - d) / .3)) / 2; mx = px + (q.x - p.x) * w; my = py + (q.y - p.y) * w; }
+  const want = duo ? Math.min(LW, solo) : Math.min(LW, Math.max(900, 560 * asp, Math.max(...xs) - Math.min(...xs) + 420, (Math.max(...ys) - Math.min(...ys) + 330) * asp));
   if (!g.cam) g.cam = { x: mx, y: my, w: want }; const k = calm ? 1 : .07; g.cam.x += (mx - g.cam.x) * k; g.cam.y += (my - g.cam.y) * k; g.cam.w += (want - g.cam.w) * k * .7;
-  const W = g.cam.w, h = W / asp, z = vw / W, x = Math.max(0, Math.min(LW - W, g.cam.x - W / 2)), low = H + (TOUCH ? 90 / z : 0), y = h >= low ? low - h : Math.max(0, Math.min(low - h, g.cam.y - h * .6)); // place pour les boutons tactiles
+  const W = g.cam.w, h = W / asp, z = vw / W, x = Math.max(0, Math.min(LW - W, g.cam.x - W / 2)), low = H + (TOUCH ? (duo ? 104 : 90) / z : 0), y = h >= low ? low - h : Math.max(0, Math.min(low - h, g.cam.y - h * .6)); // place pour les boutons tactiles
   const sh = calm ? 0 : g.shake;
   c.setTransform(dpr, 0, 0, dpr, 0, 0); drawSky(c, vw, vh, g.th, x * z, clock);
   c.setTransform(dpr * z, 0, 0, dpr * z, (-x * z + Math.sin(g.t * 2.1) * sh) * dpr, (-y * z + Math.cos(g.t * 2.7) * sh) * dpr);
@@ -369,6 +371,7 @@ function render() {
   for (const o of g.cannons) { drawCannon(c, o, g.pic.can === o, t); if (o.fire) o.fire--; }
   if (g.D.dark) drawDark(c, g, x, y, W, h, t); for (const o of g.ghosts) drawGhost(c, o, t);
   for (const p of g.parts) { c.globalAlpha = Math.max(0, p.l); if (p.shape === 'flower') flowerIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'wind') windIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'star') starIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'heart') heartIcon(c, p.x, p.y, p.r * 1.4, p.c); else if (p.shape === 'brick') { c.fillStyle = p.c; c.fillRect(p.x - p.r, p.y - p.r, p.r * 2.4, p.r * 1.8); } else if (p.shape === 'coin') drawCoin(c, 'o', p.x, p.y, t * 4); else dot(c, p.x, p.y, p.r, p.r, p.c); } c.globalAlpha = 1;
+  if (duo) { c.setTransform(dpr, 0, 0, dpr, 0, 0); const q = g[Net.mate]; Net.arrow(c, (q.x + 12 - x) * z, (q.y + 23 - y) * z, clock); }
   const txt = (s, v) => { const e = $(s); if (e.textContent !== v) e.textContent = v; };
   txt('#pieces', g.coins + ' / ' + g.total); txt('#temps', mmss(g.time));
 }
@@ -396,9 +399,11 @@ function renderTitle() {
 
 /* ——— écrans ——— */
 function show(s) {
+  if (['title', 'pause', 'play'].includes(s) && Net.defer('ecran', s)) return;
   screen_ = s; document.body.dataset.ecran = s; clearInput();
-  for (const e of document.querySelectorAll('.ecran')) e.hidden = e.id !== s; $('#hud').hidden = s === 'title';
-  if (s === 'title') { drawLevels(); G = null; } if (s === 'play') { document.activeElement?.blur?.(); }
+  for (const e of document.querySelectorAll('.ecran')) e.hidden = e.id !== s; $('#hud').hidden = !G || s === 'title' || s === 'duo';
+  if (s === 'title' || s === 'duo') { drawLevels(); G = null; } if (s === 'play') { document.activeElement?.blur?.(); }
+  if (s !== 'duo' && s !== 'perdu') Net.did('ecran', s);
 }
 const starSvg = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21.200l1.4-7L2 9.400l7-.8z" fill="${on ? '#ffc933' : 'rgba(43,24,48,.18)'}" stroke="#2b1830" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 const count = s => (s ? 1 + (s.all ? 1 : 0) + (s.safe ? 1 : 0) : 0);
@@ -421,6 +426,7 @@ function finish() {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; Sound.start();
+  if (b.dataset.duo) return Net.action(b.dataset.duo);
   if (b.dataset.n !== undefined) startLevel(+b.dataset.n);
   else switch (b.dataset.do) {
     case 'pause': show('pause'); break; case 'reprendre': show('play'); break; case 'refaire': startLevel(G.n); break; case 'accueil': show('title'); break;
@@ -440,9 +446,9 @@ let last = 0, acc = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; if (window.__test) return;
   if (!calm || screen_ === 'play') clock += dt;
-  if (screen_ === 'play') { acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 6 && screen_ === 'play') { step(); acc -= 1 / 60; } if (n > 6) acc = 0; }
-  G ? render() : renderTitle();
+  if (screen_ === 'play') { acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 6 && screen_ === 'play') { Net.tick(); acc -= 1 / 60; } if (n > 6) acc = 0; }
+  if (G) { Net.shift(1); render(); Net.shift(-1); } else renderTitle();
 }
-labels(); show('title'); requestAnimationFrame(frame);
+labels(); show('title'); Net.link(); requestAnimationFrame(frame);
 /* Si la page est mise à jour pendant une partie, on reprend au même niveau. */
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ n: G ? G.n : -1 })); hot?.ready?.(d => { if (d && d.n >= 0) { startLevel(d.n); show('pause'); } });

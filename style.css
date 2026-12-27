@@ -59,3 +59,15 @@ body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-c
 #chapitre small{font:700 15px/1 "Baloo 2",sans-serif;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;vertical-align:middle}#chapitre .ours{width:19px;height:19px}
 #chapitre{flex:0 1 auto!important;background:#3a2142;border:2px solid var(--ink);border-radius:12px;padding:4px 12px}
 @media(max-height:560px){#jouer{margin-bottom:0}#chapitre{padding:2px 8px;font-size:15px;white-space:nowrap}#chapitre small{font-size:12px}#chapitre .ours{width:14px;height:14px}#choix>div:first-child{gap:4px}#choix>div:first-child button{width:36px;flex:none}}
+
+/* deux téléphones */
+#duo section p:empty{display:none}#duo-note{font-weight:800;color:#a8305a}#duo .fin{font-size:14px;margin:16px 0 0}
+#duo-form{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:18px;font-weight:700}
+#duo-saisie{width:112px;height:46px;border:2.5px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:900 28px/1 "Londrina Solid","Baloo 2",sans-serif;letter-spacing:4px;text-align:center;text-transform:uppercase;user-select:text;-webkit-user-select:text}#duo-saisie:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#duo-code{display:block;font:900 76px/1 "Londrina Solid","Baloo 2",sans-serif;letter-spacing:10px;margin:0 0 16px 10px;user-select:text;-webkit-user-select:text}
+[data-relie] #duo-bouton{background:#dff5c4}
+@media(max-height:560px){.centre{gap:10px;padding-bottom:3vh}.centre button{min-height:38px}#duo section{padding:14px 22px}#duo h2,#perdu h2{font-size:32px}#duo section p{margin-bottom:10px}#duo-code{font-size:58px;margin-bottom:8px}#duo-form{margin-top:12px}#duo .fin{margin-top:10px;font-size:13px}#duo .rang{margin-top:10px}}
+@media(pointer:coarse){body[data-ecran=play][data-moi=pic] #tactile .pouf,body[data-ecran=play][data-moi=pouf] #tactile .pic{display:none}
+body[data-moi] #tactile div{width:100%;gap:12px;pointer-events:none}body[data-moi] #tactile button{pointer-events:auto;width:clamp(56px,11vw,86px);height:clamp(56px,11vw,86px);font-size:26px}
+body[data-moi] #tactile [data-t$=left]{order:1}body[data-moi] #tactile [data-t$=right]{order:2;margin-right:auto}body[data-moi] #tactile [data-t$=act]{order:3}body[data-moi] #tactile [data-t$=up]{order:4}}
+@media(max-height:560px){.voile{padding:8px 16px}.voile section{padding:12px 22px;border-radius:20px}.voile h2,#duo h2{font-size:28px;margin-bottom:4px}.voile .principal{font-size:24px;padding:7px 28px 9px;min-height:40px}#bilan{gap:3px;margin:4px auto 10px}#bilan svg{width:26px}.voile .rang{margin-top:9px}#duo section p{margin-bottom:8px;line-height:1.25}#duo .fin{margin:8px 0 0}#duo-form{margin-top:10px}}
