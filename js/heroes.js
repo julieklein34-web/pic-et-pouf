@@ -1,4 +1,4 @@
-/* Dessin de Pic (cactus), de Pouf (ballon) et des Boudeurs. Origine aux pieds, ~58 unités de haut. */
+/* Dessin de Pic (cactus), de Pouf (ballon) et des emblèmes. Origine aux pieds, ~58 unités de haut. */
 const INK = '#2b1830';
 function blob(c, pts, fill, stroke = INK, lw = 1.5) { // courbe fermée lissée
   const n = pts.length; c.beginPath();
@@ -120,15 +120,4 @@ function drawPouf(c, o) { // ballon de baudruche en bottines
   // nœud papillon jaune
   const nx = Math.sin(t * 4) * .5; blob(c, [[0, -16], [-9, -21 + nx], [-10, -11 - nx]], '#ffc83d', INK, 1.4); blob(c, [[0, -16], [9, -21 - nx], [10, -11 + nx]], '#ffc83d', INK, 1.4); dot(c, 0, -16, 2.4, 2.6, '#f29a1e', INK, 1.2);
   arm(1, true); c.restore();
-}
-
-function drawGrump(c, t, face, squash) { // Boudeur
-  c.save(); c.scale(face < 0 ? -1 : 1, 1); if (squash) c.scale(1.3, .35);
-  const s = Math.sin(t * 9), h = Math.abs(s) * 1.5;
-  dot(c, -7 + s * 3, -3, 6, 3.6, '#e58a3a', INK); dot(c, 8 - s * 3, -3, 6, 3.6, '#e58a3a', INK);
-  blob(c, [[-17, -6 - h], [-18, -20 - h], [-9, -31 - h], [2, -32 - h], [14, -27 - h], [18, -14 - h], [15, -5 - h], [0, -3 - h]], lin(c, 0, -32, 0, -3, '#8d4a86', '#4c2458'));
-  blob(c, [[2, -30 - h], [-8, -35 - h], [-14, -42 - h + s], [-3, -44 - h], [4, -36 - h]], '#8fcf4a', INK, 1.3); blob(c, [[2, -30 - h], [6, -38 - h], [14, -41 - h - s], [15, -33 - h], [8, -30 - h]], '#6fb53a', INK, 1.3);
-  dot(c, 1, -17 - h, 4.4, 5, '#fff', INK, 1); dot(c, 12, -17 - h, 3.8, 4.8, '#fff', INK, 1); dot(c, 3, -16 - h, 1.9, 2.4, INK); dot(c, 13, -16 - h, 1.8, 2.3, INK);
-  c.strokeStyle = INK; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-4, -25 - h); c.lineTo(5, -20.5 - h); c.moveTo(16, -25 - h); c.lineTo(9, -20.5 - h); c.stroke();
-  c.lineWidth = 1.6; c.beginPath(); c.arc(7, -6 - h, 4, 3.6, 5.8); c.stroke(); c.restore();
 }

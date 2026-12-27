@@ -37,20 +37,23 @@ addEventListener('blur', () => { clearInput(); if (screen_ === 'play') show('pau
 
 /* ——— chargement d'un niveau ——— */
 function makeGame(n) {
-  const D = LEVELS[n], th = THEMES[D.theme], g = { n, D, th, W: D.W, grid: D.grid.map(r => r.slice()), t: 0, time: 0, falls: 0, coins: 0, total: 0, pick: [], crates: [], movers: [], plates: [], levers: [], springs: [], foes: [], lamps: [], doors: [], parts: [], melt: new Map(), bump: new Map(), tog: [0, 0, 0, 0], act: [0, 0, 0, 0], won: 0, shake: 0 };
+  const D = LEVELS[n], th = THEMES[D.theme], g = { n, D, th, W: D.W, grid: D.grid.map(r => r.slice()), t: 0, time: 0, falls: 0, coins: 0, total: 0, pick: [], crates: [], movers: [], plates: [], levers: [], springs: [], cars: [], fans: [], guns: [], darts: [], lamps: [], doors: [], parts: [], melt: new Map(), tog: [0, 0, 0, 0], act: [0, 0, 0, 0], won: 0, shake: 0 };
   const P = (kind, x, y) => ({ kind, player: true, x: x * T + 8, y: y * T + T - 46, w: 24, h: 46, vx: 0, vy: 0, face: 1, run: 0, ground: null, coyote: 0, dead: 0, safe: 0, sx: 1, sp: [x * T + 8, y * T + T - 46] });
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < D.W; x++) {
     const k = g.grid[y][x], X = x * T, Y = y * T; let clear = true, i;
     if (k === '1') g.pic = P('pic', x, y); else if (k === '2') g.pouf = P('pouf', x, y);
-    else if ('oab'.includes(k)) { g.pick.push({ k, x: X + 20, y: Y + 20 }); g.total++; }
+    else if ('oabN'.includes(k)) { g.pick.push({ k, sw: 0, x: X + 20, y: Y + 20 }); g.total++; }
     else if (k === 'C') g.crates.push({ crate: true, x: X, y: Y, w: 40, h: 40, vy: 0, ground: null, home: [X, Y] });
-    else if (k === 'T') g.springs.push({ x: X, y: Y, q: 0 }); else if (k === 'G') g.foes.push({ x: X + 4, y: Y + 8, w: 32, h: 32, vx: -1, dead: 0 });
+    else if (k === 'T') g.springs.push({ x: X, y: Y, q: 0 }); else if (k === 'G') g.cars.push({ x: X - 8, y: Y + 13, w: 56, h: 27, vx: -1.5, flat: false });
     else if (k === 'L') g.lamps.push({ x: X, y: Y }); else if (k === 'X' || k === 'Y') g.doors.push({ pic: k === 'X', x: X, y: Y, open: 0 });
     else if ((i = 'pqrt'.indexOf(k)) >= 0) g.plates.push({ x: X, y: Y, ch: i, down: false }); else if ((i = 'jkln'.indexOf(k)) >= 0) g.levers.push({ x: X, y: Y, ch: i, a: 0 });
-    else { clear = false; if (k === '?') g.total++; }
+    else clear = false;
     if (clear) g.grid[y][x] = ' ';
   }
   g.movers = D.movers.map(m => ({ ...m, mover: true, x: m.x * T, y: m.y * T, w: m.w * T, h: m.h * T, x0: m.x * T, y0: m.y * T, dx: m.dx * T, dy: m.dy * T, p: 0, dir: 1, rev: 0 }));
+  for (const h of D.heavies) g.plates.push({ x: h.x * T, y: h.y * T, ch: h.ch, heavy: true, down: false });
+  g.fans = D.fans.map(f => ({ ch: f.ch, x: f.x * T, y: f.y * T, reach: f.reach * T }));
+  g.guns = D.guns.map(d => { g.grid[d.y][d.x] = 'D'; return { ...d, wait: d.phase }; });
   g.pl = [g.pic, g.pouf]; g.cam = null; return g;
 }
 function startLevel(n) {
@@ -59,7 +62,7 @@ function startLevel(n) {
 }
 
 /* ——— collisions ——— */
-const SOLID = '#smvB?UIE';
+const SOLID = '#smvIEKD';
 const tile = (x, y) => x < 0 || x >= G.W ? '#' : y >= ROWS ? ' ' : G.grid[Math.max(0, y)][x];
 const hit = (a, b) => a.x < b.x + b.w - EPS && a.x + a.w > b.x + EPS && a.y < b.y + b.h - EPS && a.y + a.h > b.y + EPS;
 function others(b) { return [...G.movers, ...G.crates.filter(c => c !== b), ...(b.crate ? G.pl.filter(p => !p.dead && p !== b.pusher) : [])]; }
@@ -78,18 +81,18 @@ function moveX(b, dx, push) {
 }
 function pushCrate(o, d) { const m = moveX(o, d); if (m) carry(o, m, 0); }
 function moveY(b, dy) {
-  const old = b.y + b.h; b.y += dy; let g = null, top = 1e9, ceil = null, bump = null;
+  const old = b.y + b.h; b.y += dy; let g = null, top = 1e9, ceil = null;
   tilesHit(b, (x, y, k) => {
     if (dy >= 0) { if (y * T < top) { top = y * T; g = 'tile'; } touch(b, x, y, k); }
-    else { ceil = Math.max(ceil ?? -1e9, y * T + T); const d = Math.abs(x * T + 20 - b.x - b.w / 2); if (!bump || d < bump.d) bump = { x, y, k, d }; }
+    else { ceil = Math.max(ceil ?? -1e9, y * T + T); touch(b, x, y, k); }
   });
   if (dy >= 0) {
     const y = Math.floor((b.y + b.h - EPS) / T); if (y * T >= old - .5) for (let x = Math.floor((b.x + EPS) / T); x <= Math.floor((b.x + b.w - EPS) / T); x++) if (tile(x, y) === '=' && y * T < top) { top = y * T; g = 'tile'; }
-    if (b.player) for (const q of G.pl) if (q !== b && !q.dead && q.ground !== b && hit(b, q) && old <= q.y + 4 && q.y < top) { top = q.y; g = q; }
+    if (b.player) for (const q of [...G.pl, ...G.cars]) if (q !== b && !q.dead && q.ground !== b && hit(b, q) && old <= q.y + 4 && q.y < top) { top = q.y; g = q; }
   }
   for (const o of others(b)) if (hit(b, o)) { if (dy >= 0) { if (o.y < top) { top = o.y; g = o; } } else ceil = Math.max(ceil ?? -1e9, o.y + o.h); }
   if (g) b.y = top - b.h; else if (ceil !== null) b.y = ceil;
-  return { g, ceil: ceil !== null, bump };
+  return { g, ceil: ceil !== null };
 }
 function carry(o, dx, dy, depth = 0) { // ce qui est posé dessus suit le mouvement
   if (depth > 3) return;
@@ -110,7 +113,7 @@ function kill(p) {
 function step() {
   const g = G; g.t++; if (!g.won) g.time++;
   // dalles et leviers
-  for (const p of g.plates) { const z = { x: p.x + 7, y: p.y + 30, w: 26, h: 10 }, was = p.down; p.down = g.pl.some(q => !q.dead && hit(q, z)) || g.crates.some(q => hit(q, z)); if (p.down !== was) Sound.play('plate'); }
+  for (const p of g.plates) { const z = { x: p.x + 7, y: p.y + 30, w: 26, h: 10 }, was = p.down; p.down = g.pl.some(q => !q.dead && !(p.heavy && q.kind === 'pouf') && hit(q, z)) || g.crates.some(q => hit(q, z)); if (p.down !== was) Sound.play('plate'); }
   for (let i = 0; i < 4; i++) g.act[i] = !!g.tog[i] || g.plates.some(p => p.ch === i && p.down);
   for (const l of g.levers) l.a += ((g.tog[l.ch] ? 1 : 0) - l.a) * .25;
   // portes, ascenseurs, îles
@@ -128,23 +131,29 @@ function step() {
   for (const c of g.crates) { c.vy = Math.min(14, c.vy + GRAV); const r = moveY(c, c.vy); if (r.g) { if (c.vy > 5) { g.shake = 4; Sound.play('bump'); } c.vy = 0; } c.ground = r.g; if (c.y > ROWS * T + 80) { [c.x, c.y] = c.home; c.vy = 0; } }
   // personnages
   for (const p of g.pl) stepPlayer(p, g.won ? {} : input[p.kind]);
-  // Boudeurs : Pic les pique, Pouf doit leur sauter dessus
-  for (const f of g.foes) {
-    if (f.dead) { f.dead++; continue; }
-    f.x += f.vx; const ax = f.vx > 0 ? f.x + f.w : f.x, tx = Math.floor(ax / T), ty = Math.floor((f.y + 16) / T);
-    if (SOLID.includes(tile(tx, ty)) || tile(tx, ty + 1) !== '#' || [...g.crates, ...g.movers].some(o => hit(f, o))) { f.x -= f.vx; f.vx *= -1; }
-    for (const p of g.pl) if (!p.dead && hit(p, { x: f.x + 3, y: f.y + 3, w: f.w - 6, h: f.h - 3 })) {
-      if (p.vy > .7 && p.y + p.h < f.y + 24) { f.dead = 1; p.vy = input[p.kind].up ? -11 : -8; p.cut = false; p.ground = null; Sound.play('stomp'); burst(f.x + 16, f.y + 16, 12, ['#8d4a86', '#8fcf4a', '#fff'], 4); } else if (p.kind === 'pic') { f.dead = 1; Sound.play('stomp'); burst(f.x + 16, f.y + 16, 12, ['#8d4a86', '#fffbe0', '#8fcf4a'], 4); } else if (!p.safe) kill(p);
+  // autos-tamponneuses : on monte dessus, elles bousculent Pouf, Pic les crève
+  for (const f of g.cars) {
+    if (f.flat) continue; f.x += f.vx; const ax = f.vx > 0 ? f.x + f.w : f.x, tx = Math.floor(ax / T), ty = Math.floor((f.y + 14) / T);
+    if (SOLID.includes(tile(tx, ty)) || tile(tx, ty + 1) !== '#' || [...g.crates, ...g.movers].some(o => hit(f, o))) { f.x -= f.vx; f.vx *= -1; } else carry(f, f.vx, 0);
+    for (const p of g.pl) if (!p.dead && p.ground !== f && hit(p, { x: f.x, y: f.y + 6, w: f.w, h: f.h - 6 })) {
+      if (p.kind === 'pic') { f.flat = true; Sound.play('pop'); burst(f.x + 28, f.y + 22, 14, ['#fff', '#ffd34f', '#d43a72'], 4); }
+      else if (!p.knock && !p.safe) { const d = p.x + 12 < f.x + f.w / 2 ? -1 : 1; p.knock = 16; p.vx = d * 7.5; p.vy = -7; p.ground = null; p.cut = false; g.shake = 5; Sound.play('bump'); burst(p.x + 12, p.y + 30, 8, ['#ffe066', '#fff'], 4, 'star'); }
     }
   }
-  g.foes = g.foes.filter(f => f.dead < 30);
+  // fléchettes : Pic les encaisse, Pouf éclate
+  for (const d of g.guns) if (--d.wait <= 0) { d.wait = d.period; g.darts.push({ x: d.x * T + 20 + d.dir * 22, y: d.y * T + 20, dir: d.dir }); }
+  g.darts = g.darts.filter(d => {
+    d.x += d.dir * 5; const z = { x: d.x - 8, y: d.y - 3, w: 16, h: 6 };
+    for (const p of [g.pic, g.pouf]) if (!p.dead && hit(p, z)) { if (p.kind === 'pouf') { if (p.safe) return true; kill(p); } else { Sound.play('plate'); burst(d.x, d.y, 5, ['#fffbe0', '#e8604c'], 3); } return false; }
+    if (SOLID.includes(tile(Math.floor(d.x / T), Math.floor(d.y / T))) || [...g.crates, ...g.movers].some(o => hit(z, o))) { burst(d.x, d.y, 4, ['#fff3da', '#e8604c'], 2.5); return false; }
+    return d.x > -40 && d.x < g.W * T + 40;
+  });
   // blocs qui fondent
   for (const [id, v] of g.melt) {
     const [x, y] = id.split(',').map(Number), k = g.grid[y][x], n = v + .045; g.melt.set(id, n);
     if (v < .3 && n >= .3) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const q = (x + a) + ',' + (y + b); if (g.grid[y + b]?.[x + a] === k && !g.melt.has(q)) g.melt.set(q, 0); }
     if (n >= 1) { g.melt.delete(id); g.grid[y][x] = ' '; burst(x * T + 20, y * T + 20, 9, k === 'I' ? ['#ffd9f4', '#f59be0'] : ['#fff', '#fffdf2', '#e9dcc8'], k === 'I' ? 4 : 5); }
   }
-  for (const [id, v] of g.bump) v > 12 ? g.bump.delete(id) : g.bump.set(id, v + 1);
   for (const s of g.springs) s.q *= .86;
   for (const p of g.parts) { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= .97; p.l -= p.d; } g.parts = g.parts.filter(p => p.l > 0);
   g.shake *= .85;
@@ -156,8 +165,9 @@ function step() {
 function stepPlayer(p, i) {
   if (p.safe) p.safe--;
   if (p.dead) { if (--p.dead === 0) { [p.x, p.y] = p.sp; p.vx = p.vy = 0; p.ground = null; p.safe = 80; burst(p.x + 12, p.y + 24, 12, p.kind === 'pic' ? ['#a6dc72'] : ['#ff8fb3'], 3); } return; }
+  if (p.knock) { p.knock--; i = {}; }
   const dir = (i.right ? 1 : 0) - (i.left ? 1 : 0); if (dir) p.face = dir;
-  p.vx += (dir * RUN - p.vx) * (p.ground ? .28 : .18); if (Math.abs(p.vx) < .05) p.vx = 0;
+  if (!p.knock) p.vx += (dir * RUN - p.vx) * (p.ground ? .28 : .18); if (Math.abs(p.vx) < .05) p.vx = 0;
   p.pushing = false; p.moving = !!dir;
   // action maintenue contre une caisse : on la tire
   const grab = i.act && p.ground && G.crates.find(o => Math.abs(o.y - 6 - p.y) < 3 && (Math.abs(o.x - p.x - 24) < 5 || Math.abs(o.x + 40 - p.x) < 5)), side = grab ? Math.sign(grab.x + 8 - p.x) : 0;
@@ -172,9 +182,14 @@ function stepPlayer(p, i) {
   p.vy = Math.min(14, p.vy + GRAV);
   // Pouf plane tant qu'il lui reste du souffle
   if (p.ground) p.air = 1; p.glide = p.kind === 'pouf' && !p.ground && i.up && p.vy > 1.3 && p.air > 0;
-  if (p.glide) { p.vy = 1.3; p.air -= 1 / 50; if (G.t % 6 === 0) G.parts.push({ x: p.x + 12, y: p.y + 46, vx: -p.vx * .3, vy: 1.5, r: 3, c: 'rgba(255,255,255,.7)', l: 1, d: .05, g: 0 }); }
+  // Pic s'accroche au liège : saut maintenu pour grimper
+  const side_ = dir > 0 ? p.x + 25 : p.x - 1; p.cling = p.kind === 'pic' && !p.ground && dir && [4, 24, 42].some(k => tile(Math.floor(side_ / T), Math.floor((p.y + k) / T)) === 'K');
+  if (p.cling) { if (p.vy > -2.6) p.vy = i.up ? -2.6 : Math.min(p.vy, .8); p.run += .14; if (G.t % 9 === 0) burst(side_, p.y + 30, 1, ['#ecc08a'], 2); }
+  // les souffleries portent Pouf
+  if (p.kind === 'pouf') for (const f of G.fans) if (fanOn(f) && Math.abs(p.x + 12 - f.x - 20) < 30 && p.y + 46 <= f.y + 42 && p.y + 46 > f.y + 40 - f.reach) { p.vy = Math.max(-6.4, p.vy - 1.5); p.air = 1; p.glide = true; if (!dir) p.vx += (f.x + 8 - p.x) * .03; }
+  if (p.glide && p.vy > 1.3) { p.vy = 1.3; p.air -= 1 / 50; if (G.t % 6 === 0) G.parts.push({ x: p.x + 12, y: p.y + 46, vx: -p.vx * .3, vy: 1.5, r: 3, c: 'rgba(255,255,255,.7)', l: 1, d: .05, g: 0 }); }
   const oy = p.y, fall = p.vy, was = p.ground, r = moveY(p, p.vy); 
-  if (r.g) { if (!was && fall > 5) { p.sx = 1.2; burst(p.x + 12, p.y + 46, 6, ['rgba(255,255,255,.6)'], 2); } p.vy = 0; p.cut = false; } else if (r.ceil) { p.vy = 0; if (r.bump) hitBlock(p, r.bump); }
+  if (r.g) { if (!was && fall > 5) { p.sx = 1.2; burst(p.x + 12, p.y + 46, 6, ['rgba(255,255,255,.6)'], 2); } p.vy = 0; p.cut = false; } else if (r.ceil) p.vy = 0;
   p.ground = r.g; if (p.y < oy) carry(p, 0, p.y - oy);
   p.sx += (1 - p.sx) * .18;
   const mid = p.x + 12, foot = p.y + 46;
@@ -186,14 +201,11 @@ function stepPlayer(p, i) {
   for (const l of G.lamps) if (Math.abs(l.x + 20 - mid) < 26 && Math.abs(l.y + 40 - foot) < 50 && !l[p.kind]) { l[p.kind] = true; p.sp = [l.x + 8, l.y - 6]; Sound.play('check'); burst(l.x + 20, l.y, 10, p.kind === 'pic' ? ['#a6dc72'] : ['#ff8fb3'], 3); }
   p.lever = G.levers.find(l => hit(p, { x: l.x - 12, y: l.y, w: 64, h: 40 }));
   if (i.actNow) { i.actNow = false; if (p.lever) { G.tog[p.lever.ch] ^= 1; Sound.play('lever'); } }
-  G.pick = G.pick.filter(c => { if ((c.k === 'a' && p.kind !== 'pic') || (c.k === 'b' && p.kind !== 'pouf') || !hit(p, { x: c.x - 18, y: c.y - 18, w: 36, h: 36 })) return true; gain(c.k, c.x, c.y); return false; });
+  G.pick = G.pick.filter(c => {
+    if (c.k === 'N') { if (!hit(p, { x: c.x - 20, y: c.y - 20, w: 40, h: 40 })) return true; if (p.kind === 'pouf') { c.sw = Math.max(-.4, Math.min(.4, p.vx * .08)); return true; } Sound.play('smash'); burst(c.x, c.y, 26, ['#ff6b8f', '#ffc83d', '#5cc7b8', '#fff3da', '#a6dc72'], 6, 'brick'); gain('o', c.x, c.y); return false; }
+    if ((c.k === 'a' && p.kind !== 'pic') || (c.k === 'b' && p.kind !== 'pouf') || !hit(p, { x: c.x - 18, y: c.y - 18, w: 36, h: 36 })) return true; gain(c.k, c.x, c.y); return false; });
 }
-function hitBlock(p, { x, y, k }) {
-  if (y < 0) return; const id = x + ',' + y, X = x * T + 20, Y = y * T;
-  if (k === '?') { G.grid[y][x] = 'U'; G.bump.set(id, 0); gain('o', X, Y - 14); G.parts.push({ x: X, y: Y - 14, vx: 0, vy: -5, r: 10, c: '#ffc933', l: 1, d: .03, g: .25, shape: 'coin' }); }
-  else if (k === 'B') { G.grid[y][x] = ' '; Sound.play('smash'); G.shake = 4; burst(X, Y + 20, 14, ['#e08a55', '#b0553a', '#7a3428'], 6, 'brick'); }
-  else if (k === 'U') { G.bump.set(id, 0); Sound.play('bump'); }
-}
+const fanOn = f => f.ch < 0 || G.act[f.ch];
 
 /* ——— rendu ——— */
 let vw = 0, vh = 0, dpr = 1;
@@ -218,18 +230,19 @@ function render() {
   c.drawImage(g.static, 0, -EXTRA * T, LW, (ROWS + EXTRA) * T);
   if (low > H) { c.fillStyle = g.th.dark; c.fillRect(x - 40, H - 1, W + 80, low - H + 40); }
   for (let Y = 0; Y < ROWS; Y++) for (let X = 0; X < g.W; X++) {
-    const q = g.grid[Y][X]; if (q === ' ' || q === '#' || q === '=') continue;
+    const q = g.grid[Y][X]; if (' #=K'.includes(q)) continue;
+    if (q === 'D') { const d = g.guns.find(d => d.x === X && d.y === Y); drawLauncher(c, d, X * T, Y * T, d.wait); continue; }
     if ('smv'.includes(q)) { let e = X; while (g.grid[Y][e] === q) e++; if (see(X * T, (e - X) * T)) drawPool(c, q, X, e, Y * T, t); X = e - 1; }
-    else if (see(X * T)) { const b = g.bump.get(X + ',' + Y); drawBlock(c, q, X * T, Y * T - (b === undefined ? 0 : Math.sin(b / 12 * Math.PI) * 9), t, g.melt.get(X + ',' + Y) || 0); }
+    else if (see(X * T)) drawBlock(c, q, X * T, Y * T, t, g.melt.get(X + ',' + Y) || 0);
   }
-  for (const p of g.plates) drawPlate(c, p.x, p.y, p.ch, p.down); for (const l of g.levers) drawLever(c, l.x, l.y, l.ch, l.a); for (const s of g.springs) drawSpring(c, s.x, s.y, s.q);
-  for (const o of g.crates) drawCrate(c, o.x, o.y); for (const o of g.pick) if (see(o.x)) drawCoin(c, o.k, o.x, o.y, t);
-  for (const f of g.foes) { c.save(); c.translate(f.x + 16, f.y + 32); c.globalAlpha = f.dead ? 1 - f.dead / 30 : 1; drawGrump(c, t, f.vx, f.dead); c.restore(); }
+  for (const p of g.plates) drawPlate(c, p.x, p.y, p.ch, p.down, p.heavy); for (const l of g.levers) drawLever(c, l.x, l.y, l.ch, l.a); for (const s of g.springs) drawSpring(c, s.x, s.y, s.q);
+  for (const o of g.crates) drawCrate(c, o.x, o.y); for (const f of g.fans) if (see(f.x)) drawFan(c, f, fanOn(f), t); for (const o of g.pick) if (see(o.x)) o.k === 'N' ? drawPinata(c, o.x, o.y, t, o.sw * Math.sin(t * 9)) : drawCoin(c, o.k, o.x, o.y, t);
+  for (const o of g.cars) drawCar(c, o, t); for (const d of g.darts) drawDart(c, d.x, d.y, d.dir);
   for (const p of g.pl) {
     if (p.dead) continue; c.save(); c.translate(p.x + 12, p.y + 46 + (p.wet ? 6 : 0));
     if (p.ground) { c.globalAlpha = .25; dot(c, 0, 0, 14, 3, '#000'); c.globalAlpha = 1; }
     if (p.safe) c.globalAlpha = .55 + .45 * Math.sin(p.safe * .6);
-    drawHero(c, p.kind, { t: clock, run: p.run, moving: p.moving, vx: p.vx, vy: p.ground ? 0 : p.vy, ground: !!p.ground, face: p.face, push: p.pushing, glide: p.glide, air: p.air, happy: !!g.won, sx: p.sx }); c.restore();
+    drawHero(c, p.kind, { t: clock, run: p.run, moving: p.moving, vx: p.vx, vy: p.ground ? 0 : p.vy, ground: !!p.ground, face: p.face, push: p.pushing || p.cling, glide: p.glide, air: p.air, happy: !!g.won, sx: p.sx }); c.restore();
     if (p.lever && !g.won) { const Y = p.y - 34 + Math.sin(t * 5) * 2; box(c, p.x - 2, Y, 28, 26, 6, '#fff', 2); c.fillStyle = INK; c.font = '800 17px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(TOUCH ? '✦' : p.kind === 'pic' ? 'S' : '↓', p.x + 12, Y + 14); }
   }
   for (const p of g.parts) { c.globalAlpha = Math.max(0, p.l); if (p.shape === 'flower') flowerIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'wind') windIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'star') starIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'heart') heartIcon(c, p.x, p.y, p.r * 1.4, p.c); else if (p.shape === 'brick') { c.fillStyle = p.c; c.fillRect(p.x - p.r, p.y - p.r, p.r * 2.4, p.r * 1.8); } else if (p.shape === 'coin') drawCoin(c, 'o', p.x, p.y, t * 4); else dot(c, p.x, p.y, p.r, p.r, p.c); } c.globalAlpha = 1;
@@ -252,7 +265,7 @@ function renderTitle() {
   const dune = (b, a, f, s, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 20; x += 20) c.lineTo(x, b - a * Math.sin(x / H * f + s)); c.lineTo(W, H); c.fill(); };
   dune(H * .66, H * .045, 2.6, .4, '#f2a765'); dune(H * .715, H * .03, 3.4, 2.6, '#dd8250');
   c.fillStyle = lin(c, 0, gy, 0, H, '#7a3b3f', '#46233a'); c.fillRect(0, gy, W, H - gy);
-  c.fillStyle = '#ffd37a'; c.fillRect(0, gy - 4, W, 12); for (let x = 6; x < W; x += 13) dot(c, x, gy + 7, 7.5, 4 + hash(x, 1) * 8, '#ffd37a');
+  for (let x = 0, i = 0; x < W; x += 26, i++) { c.fillStyle = i % 2 ? '#fff3da' : '#e8604c'; c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, gy - 4); c.lineTo(x + 26, gy - 4); c.lineTo(x + 26, gy + 8); c.arc(x + 13, gy + 8, 13, 0, Math.PI); c.closePath(); c.fill(); c.stroke(); }
   const s = Math.min(H * .43 / 58, W * .27 / 50);
   for (const [k, x, f] of [['pic', W * .18, 1], ['pouf', W * .82, -1]]) { c.save(); c.translate(x, gy); c.globalAlpha = .25; dot(c, 0, 2, 15 * s, 2.6 * s, '#000'); c.globalAlpha = 1; if (k === 'pouf') c.translate(0, -(1 + Math.sin(t * 1.4)) * 4 * s); c.scale(s, s); drawHero(c, k, { t, run: 0, moving: false, vx: 1, vy: 0, ground: true, face: f, sx: 1 }); c.restore(); }
   for (const [k, x, d] of [['a', .35, 0], ['o', .5, 1], ['b', .65, 2]]) { c.save(); c.translate(W * x, gy - 26 + Math.sin(t * 2 + d) * 4); c.scale(1.5, 1.5); drawCoin(c, k, 0, 0, t + d); c.restore(); }
@@ -275,7 +288,7 @@ function finish() {
   const g = G, all = g.coins === g.total, safe = g.falls === 0, old = save[g.n] || {};
   save[g.n] = { all: all || !!old.all, safe: safe || !!old.safe, best: Math.min(old.best || 1e9, g.time) }; try { localStorage.setItem('sl-progres', JSON.stringify(save)); } catch {}
   const last = g.n === LEVELS.length - 1; $('#bravo').textContent = last ? 'Pic a enfin eu son câlin !' : 'Niveau réussi !';
-  $('#bilan').innerHTML = [[1, 'Arrivés ensemble en ' + mmss(g.time)], [all, `Pièces : ${g.coins} sur ${g.total}`], [safe, g.falls ? `${g.falls} chute${g.falls > 1 ? 's' : ''} (zéro pour l’étoile)` : 'Aucune chute']].map(([k, s]) => `<li>${starSvg(k)}${s}</li>`).join('');
+  $('#bilan').innerHTML = [[1, 'Arrivés ensemble en ' + mmss(g.time)], [all, `Tickets, fleurs et moulins : ${g.coins} sur ${g.total}`], [safe, g.falls ? `${g.falls} chute${g.falls > 1 ? 's' : ''} (zéro pour l’étoile)` : 'Aucune chute']].map(([k, s]) => `<li>${starSvg(k)}${s}</li>`).join('');
   $('#suivant').textContent = last ? 'Retour à l’accueil' : 'Niveau suivant'; show('win');
 }
 document.addEventListener('click', e => {
