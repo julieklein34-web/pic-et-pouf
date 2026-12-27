@@ -3,7 +3,7 @@
    L'invité envoie ses touches. Pour répondre sans attendre, il simule aussi le jeu chez lui : à chaque nouvelle
    reçue, il repart de l'état de l'hôte et rejoue ses dernières touches que l'hôte n'avait pas encore vues. */
 const Net = (() => {
-  const VERSION = 1, PREFIX = 'pic-et-pouf-', ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', NOW = ['jump', 'jump2', 'blow'];
+  const VERSION = 2, PREFIX = 'pic-et-pouf-', ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', NOW = ['jump', 'jump2', 'blow'];
   const LISTS = ['pl', 'crates', 'movers', 'plates', 'levers', 'springs', 'cars', 'lamps', 'doors', 'guns', 'targets', 'mills', 'hugs', 'cannons', 'ghosts', 'seesaws', 'spines', 'perches', 'darts', 'pick', 'boss', 'inp'];
   const NUMS = ['t', 'time', 'falls', 'coins', 'total', 'won', 'shake'], LOCAL = new Set(['spin', 'sw']);
   let peer = null, conn = null, role = null, code = '', linked = false, me = 'pic', token = Math.random().toString(36).slice(2), owner = null, heard = 0, retry = 0, tries = 0, session = 0;
@@ -14,6 +14,7 @@ const Net = (() => {
   let mirror = null, seq = 0, hist = [], held = {}, edge = {}, acked = 0, lastBits = -1, drift = new Map();
   const net = { acting: null };
   const mate = () => me === 'pic' ? 'pouf' : 'pic', isObj = v => v && typeof v === 'object';
+  const tirOf = (e, i) => { const n = e & 4 ? -1 : e & 8 ? 1 : e & 16 ? 2 : e & 32 ? 3 : 0; if (n) i.tir = n; };
   const send = m => { if (conn && conn.open) try { conn.send(JSON.stringify(m)); } catch {} };
   const lists = g => ({ ...g, boss: g.boss ? [g.boss] : [], inp: [input.pic, input.pouf] });
 
@@ -48,12 +49,12 @@ const Net = (() => {
 
   /* ——— un tic de jeu, quel que soit le mode ——— */
   const run = l => { inStep = true; live = l; try { step(); } finally { inStep = false; net.acting = null; } };
-  const feed = h => { const i = input[me]; i.left = !!(h.b & 1); i.right = !!(h.b & 2); i.up = !!(h.b & 4); i.act = !!(h.b & 8); if (h.e & 1) i.jumpBuf = 8; if (h.e & 2) i.actNow = true; if (h.e & 12) i.tir = h.e & 4 ? -1 : 1; };
+  const feed = h => { const i = input[me]; i.left = !!(h.b & 1); i.right = !!(h.b & 2); i.up = !!(h.b & 4); i.act = !!(h.b & 8); if (h.e & 1) i.jumpBuf = 8; if (h.e & 2) i.actNow = true; tirOf(h.e, i); };
   net.tick = () => {
     if (!role) return step();
     if (role === 'hote') { if (!linked) return; run(true); ticks++; if (ticks % 2 === 0 && screen_ === 'play') snapshot(); return; }
     if (!mirror || !linked || seq - acked > 45) return; // l'hôte ne répond plus : on attend
-    const h = { s: ++seq, b: (held.left ? 1 : 0) | (held.right ? 2 : 0) | (held.up ? 4 : 0) | (held.act ? 8 : 0), e: (edge.up ? 1 : 0) | (edge.act ? 2 : 0) | (edge.tir ? edge.tir < 0 ? 4 : 8 : 0) }; edge = {};
+    const h = { s: ++seq, b: (held.left ? 1 : 0) | (held.right ? 2 : 0) | (held.up ? 4 : 0) | (held.act ? 8 : 0), e: (edge.up ? 1 : 0) | (edge.act ? 2 : 0) | ({ '-1': 4, 1: 8, 2: 16, 3: 32 }[edge.tir] || 0) }; edge = {};
     hist.push(h); if (h.b !== lastBits || h.e || seq % 3 === 0) { send({ m: 'touches', s: h.s, b: h.b, e: h.e }); lastBits = h.b; }
     feed(h); run(true); for (const [k, v] of drift) { v.x *= .86; v.y *= .86; if (Math.abs(v.x) + Math.abs(v.y) < .3) drift.delete(k); }
   };
@@ -84,7 +85,7 @@ const Net = (() => {
     let s; try { s = JSON.parse(raw); } catch { return; } if (!isObj(s)) return; heard = performance.now();
     if (s.m === 'adieu') { quit(true); return note('L’autre joueur a quitté la partie.'); }
     if (role === 'hote') {
-      if (s.m === 'touches') { const i = input[mate()], b = s.b | 0; ack = s.s | 0; ackAt = ticks; i.left = !!(b & 1); i.right = !!(b & 2); i.up = !!(b & 4); i.act = !!(b & 8); if (s.e & 1) i.jumpBuf = 8; if (s.e & 2) i.actNow = true; if (s.e & 12) i.tir = s.e & 4 ? -1 : 1; }
+      if (s.m === 'touches') { const i = input[mate()], b = s.b | 0; ack = s.s | 0; ackAt = ticks; i.left = !!(b & 1); i.right = !!(b & 2); i.up = !!(b & 4); i.act = !!(b & 8); if (s.e & 1) i.jumpBuf = 8; if (s.e & 2) i.actNow = true; tirOf(s.e, i); }
       else if (s.m === 'demande') { if (s.q === 'niveau' && LEVELS[s.v]) startLevel(s.v | 0); else if (s.q === 'ecran' && ['title', 'pause', 'play'].includes(s.v) && (s.v === 'title' || G)) { if (s.v === 'title' || (s.v === 'pause' ? screen_ === 'play' : screen_ === 'pause')) show(s.v); } else if (s.q === 'echange') swap(); }
     } else {
       if (s.m === 'bienvenue') { if (s.v !== VERSION) { quit(); return note('Les deux téléphones n’ont pas la même version. Fermez et rouvrez le jeu sur chacun.'); } tries = 0; setMe(s.toi === 'pic' ? 'pic' : 'pouf'); up(); }

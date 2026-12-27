@@ -30,10 +30,16 @@ Un cactus qui rêve d'un câlin, un ballon qui a peur des piquants. Jeu de plate
 - **Train** : il part quand les deux sont à bord.
 - **Monsieur Ressort** : Pouf souffle un moulin, il baisse sa garde, Pic vise son nez. Trois fois.
 
+## Chapitre 4 : au pays de la gomme (niveaux 23 à 30)
+
+- **Gonfler** (↓, ou toucher Pouf) : Pic rebondit très haut sur Pouf. Un second appui le dégonfle.
+- **Bulle** (↓ près de Pic, ou toucher Pic) : Pic flotte, marche sur le rose, monte dans les souffleries et ne craint plus les fantômes. Elle éclate au bout de cinq secondes, ou sur une fléchette.
+- **Mur de gomme** : Pouf y colle et y grimpe, comme Pic sur le liège.
+
 ## Couleurs et secrets
 
 Vert : pour Pic. Rose : pour Pouf. Rayé jaune et noir : pour personne.
-Douze peluches se cachent derrière de faux murs, marqués d'un carré cousu.
+Seize peluches se cachent derrière de faux murs, marqués d'un carré cousu.
 
 ## Installer sur l'écran d'accueil
 

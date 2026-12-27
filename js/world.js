@@ -61,6 +61,11 @@ function drawSky(c, W, H, th, camx, t) {
   }
 }
 
+/* La bulle de chewing-gum qui porte Pic. Origine : ses pieds. */
+function drawBubble(c, t) {
+  const r = 35 + Math.sin(t * 5) * 1.2, y = -25; c.save(); c.translate(0, y); c.scale(1 + Math.sin(t * 6) * .025, 1 - Math.sin(t * 6) * .025);
+  dot(c, 0, 0, r, r, 'rgba(255,143,179,.3)', INK, 4.4); dot(c, 0, 0, r, r, 'rgba(0,0,0,0)', '#ff8fb3', 2.4); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineCap = 'round'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, r - 7, 3.5, 4.4); c.stroke(); dot(c, r * .45, r * .5, 3, 2.4, 'rgba(255,255,255,.8)'); c.restore();
+}
 function drawWheel(c, x, y, r, t, foot) {
   c.lineWidth = r * .07; c.beginPath(); c.arc(x, y, r, 0, 7); c.moveTo(x + r * .84, y); c.arc(x, y, r * .84, 0, 7); c.moveTo(x - r * .55, foot + r * .3); c.lineTo(x, y); c.lineTo(x + r * .55, foot + r * .3); c.stroke();
   c.lineWidth = r * .035; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + t * .08; c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.stroke();
@@ -77,7 +82,7 @@ function buildTerrain(L, th, scale, veil) { // veil : ne dessine que ce rectangl
   const skip = (x, y) => veil && (at(x, y) !== '#' || ((x === V.x || x === V.x + V.w - 1) && (y === V.y || y === V.y + V.h - 1)));
   const cv = document.createElement('canvas'); cv.width = V.w * T * scale; cv.height = V.h * T * scale;
   const c = cv.getContext('2d'); c.scale(scale, scale); c.translate(-V.x * T, -V.y * T);
-  const at = (x, y) => L.grid[Math.max(0, y)][x], st = (x, y) => x < 0 || x >= L.W || y >= ROWS || '#smvK'.includes(at(x, y)), cream = '#fff3da';
+  const at = (x, y) => L.grid[Math.max(0, y)][x], st = (x, y) => x < 0 || x >= L.W || y >= ROWS || '#smvKM'.includes(at(x, y)), cream = '#fff3da';
   for (let y = V.y; y < V.y + V.h; y++) for (let x = V.x; x < V.x + V.w; x++) {
     if (skip(x, y)) continue; const X = x * T, Y = y * T;
     if (y >= 0 && at(x, y) === '=') { // passerelle en toile
@@ -88,6 +93,12 @@ function buildTerrain(L, th, scale, veil) { // veil : ne dessine que ce rectangl
       c.fillStyle = '#c98f56'; c.fillRect(X, Y, T + .5, T + .5); for (let i = 0; i < 16; i++) dot(c, X + 3 + hash(i, x + y * 7) * 34, Y + 3 + hash(i + 40, x + y * 7) * 34, 1.2 + hash(i, y) * 2.6, 1 + hash(i, x) * 1.6, i % 3 ? '#9a6235' : '#ecc08a');
       c.fillStyle = '#7a4a28'; if (!st(x - 1, y)) c.fillRect(X, Y, 3, T); if (!st(x + 1, y)) c.fillRect(X + T - 3, Y, 3, T); if (!st(x, y - 1)) { c.fillStyle = '#8fd45a'; c.fillRect(X, Y, T, 7); c.fillStyle = INK; c.fillRect(X, Y + 7, T, 1.6); c.fillRect(X, Y - 1.5, T, 1.8); }
       c.fillStyle = '#8fd45a'; if (!st(x - 1, y)) c.fillRect(X + 3, Y, 3.4, T); if (!st(x + 1, y)) c.fillRect(X + T - 6.4, Y, 3.4, T); if (y % 2) flowerIcon(c, X + 20, Y + 21, 7.5, '#ff6fa3'); continue;
+    }
+    if (at(x, y) === 'M') { // mur de gomme : Pouf y colle
+      c.fillStyle = lin(c, X, 0, X + T, 0, '#ffa9c4', '#ff7fa8', '#ec5f92'); c.fillRect(X, Y, T + .5, T + .5); c.save(); c.beginPath(); c.rect(X, Y, T + .5, T + .5); c.clip(); // guimauve torsadée
+      c.lineWidth = 9; c.strokeStyle = '#ffd6e3'; for (const q of [0, 40]) { c.beginPath(); c.moveTo(X - 4, Y + q + 16); c.quadraticCurveTo(X + 20, Y + q + 6, X + 44, Y + q - 18); c.stroke(); } c.restore();
+      for (const [open, s] of [[!st(x - 1, y), 0], [!st(x + 1, y), 1]]) if (open) { c.fillStyle = INK; c.fillRect(s ? X + T - 2 : X, Y, 2, T); c.fillStyle = '#ffe3ee'; c.fillRect(s ? X + T - 6 : X + 2.5, Y, 3.2, T); }
+      if (!st(x, y - 1)) { c.fillStyle = '#ffe3ee'; c.fillRect(X, Y, T, 6); c.fillStyle = INK; c.fillRect(X, Y - 1.5, T, 2.2); } if (!st(x, y + 1)) { c.fillStyle = INK; c.fillRect(X, Y + T - 2, T, 2); } continue;
     }
     let deep = 3; for (let d = 1; d <= 2; d++) if (!st(x, y - d) || !st(x - d, y) || !st(x + d, y) || !st(x, y + d)) { deep = d; break; }
     c.fillStyle = th.dark; c.fillRect(X, Y, T + .5, T + .5);

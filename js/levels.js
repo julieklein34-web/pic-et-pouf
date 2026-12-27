@@ -1,12 +1,13 @@
 /* Niveaux. Une case = 40 px, 18 lignes. Le sol est en ligne 15, on pose les objets en ligne 14.
    # tissu     = passerelle   K liège (Pic y grimpe)   s sève verte à épines (Pic)   m chewing-gum rose (Pouf)   v nappe rayée (personne)
+   M mur de gomme (Pouf y colle et y grimpe)
    I bulle de gomme verte (Pic la crève)   E pompon rose (Pouf le souffle)   N piñata (Pic la crève)
    o ticket   a fleur de Pic   b moulin de Pouf   C caisse   T trampoline   G auto-tamponneuse
    1 départ Pic   2 départ Pouf   X porte de Pic   Y porte de Pouf   L lanterne (point de reprise)
    p q r t dalles des circuits 0-3    j k l n leviers des circuits 0-3
    heavy : balance (Pic ou une caisse)   fan : soufflerie (porte Pouf)   gun : lance-fléchettes (Pic fait bouclier) */
 const ROWS = 18, LEVELS = [];
-const CHAPTERS = [['La fête du désert', 0, 10], ['Les pouvoirs partagés', 10, 6], ['Les attractions de minuit', 16, 6]]; // nom, premier niveau, nombre
+const CHAPTERS = [['La fête du désert', 0, 10], ['Les pouvoirs partagés', 10, 6], ['Les attractions de minuit', 16, 6], ['Au pays de la gomme', 22, 8]]; // nom, premier niveau, nombre
 
 function level(name, theme, W, build) {
   const grid = Array.from({ length: ROWS }, () => Array(W).fill(' '));
@@ -26,7 +27,7 @@ function level(name, theme, W, build) {
     heavy: (x, y, ch) => d.heavies.push({ x, y, ch }),
     fan: (x, y, reach, ch = -1) => d.fans.push({ x, y, reach, ch }),
     gun: (x, y, dir, period, phase = period) => d.guns.push({ x, y, dir, period, phase }),
-    // chapitre 2 : pouvoirs du niveau (« epines », « souffle », « ficelle ») et objets qui vont avec
+    // chapitre 2 : pouvoirs du niveau (« epines », « souffle », « ficelle », « gonfle », « bulle ») et objets qui vont avec
     tools: t => { d.tools = t; },
     target: (x, y, ch, time = Infinity) => d.targets.push({ x, y, ch, time }), // touchée par une épine de Pic
     mill: (x, y, ch, time = Infinity) => d.mills.push({ x, y, ch, time }),     // tourne quand Pouf souffle
@@ -295,4 +296,63 @@ level('Monsieur Ressort', 'fete', 45, ({ f, put, gate, tools, mill, ghost, boss,
   f('#', 0, 0, 1, 18); f('#', 44, 0, 1, 18); f('#', 0, 15, 45, 3); put('1.2', 2, 14); put('L', 5, 14); tools('epines souffle');
   hint(7, 5.6, 'Pouf souffle un moulin : il baisse sa garde.\nPic vise son nez !'); mill(9, 14, 0, 230); mill(20, 14, 0, 230); f('=', 13, 12, 4); put('oo', 14, 9);
   boss(27); gate(37, 3); put('X.Y', 40, 14);
+});
+
+/* ——— Chapitre 4 : le royaume du chewing-gum. {G} : Pouf se gonfle   {P} : Pouf met Pic en bulle ——— */
+level('Gonflé à bloc', 'guimauve', 46, ({ secret, f, put, gateLow, lift, tools, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 45, 0, 1, 18); f('#', 0, 15, 46, 3); put('1.2', 2, 14); tools('gonfle');
+  hint(5, 9.2, '{G} : Pouf se gonfle.\nPic, saute-lui dessus !'); lift(10, 2, 7, 1); f('#', 12, 8, 8, 7); put('k', 14, 7); put('aa', 9, 6); put('oo', 16, 7); put('L', 21, 14);
+  f('m', 23, 15, 3); put('bbb', 23, 13); hint(24.5, 9.4, 'La gomme rose colle :\nPouf y grimpe'); f('M', 28, 5, 1, 7); f('#', 29, 5, 7, 6); gateLow(32, 0); put('j', 31, 4); put('bb', 33, 4); put('L', 36, 14);
+  f('s', 38, 15, 2); put('X.Y', 41, 14); secret(15, 13, 5, 2, 'r');
+});
+
+level('Dans sa bulle', 'aube', 56, ({ secret, f, put, fan, tools, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 55, 0, 1, 18); f('#', 0, 15, 56, 3); put('1.2', 2, 14); tools('bulle');
+  hint(5, 9, '{P} : une bulle pour Pic.\nIl peut marcher sur le rose !'); f('m', 8, 15, 10); put('a.a.a', 10, 12); put('L', 19, 14);
+  hint(25.5, 9, 'En bulle, Pic retombe tout\ndoucement. Elle éclate vite !'); f('v', 22, 15, 8); put('o.o.o', 23, 11); put('L', 31, 14);
+  fan(35, 14, 11); f('#', 37, 6, 8, 9); put('a', 35, 9); put('b', 35, 7); put('L', 39, 5); put('oo', 42, 5);
+  f('v', 47, 15, 2); put('X.Y', 51, 14); secret(40, 13, 5, 2, 'r');
+});
+
+level('Murs collants', 'couchant', 52, ({ f, put, gate, gateLow, lift, tools, target, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 51, 0, 1, 18); f('#', 0, 15, 52, 3); put('1.2', 2, 14); tools('gonfle epines');
+  f('M', 9, 4, 1, 8); f('#', 10, 4, 6, 7); gateLow(13, 0); put('j', 12, 3); put('bb', 14, 3); put('b', 7, 7); put('L', 17, 14);
+  f('s', 19, 15, 3); put('aaa', 19, 13); hint(24, 9.6, 'La cible est trop haute ?\nPic rebondit, puis pique'); target(27, 6, 1); gate(28, 1); put('L', 30, 14);
+  f('K', 36, 7, 1, 8); f('#', 37, 7, 6, 8); lift(34, 2, 8, 2); put('l', 39, 6); put('oo', 40, 5); put('X.Y', 47, 14);
+});
+
+level('La bulle et le vent', 'jour', 57, ({ f, put, gate, fan, tools, mill, ghost, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 56, 0, 1, 18); f('#', 0, 15, 57, 3); put('1.2', 2, 14); tools('bulle souffle');
+  hint(5, 8.6, 'Dans sa bulle, Pic\nne craint pas les fantômes'); f('m', 8, 15, 12); put('b.b.b', 11, 13); ghost(14, 8); put('L', 21, 14);
+  fan(25, 14, 12); f('#', 27, 5, 7, 10); put('L', 28, 4); mill(30, 4, 0); gate(32, 0, 1, 4); put('a', 25, 8); put('b', 25, 6); put('L', 36, 14);
+  hint(38, 8.6, 'Un souffle dans le dos,\net la bulle file !'); f('v', 39, 15, 8); put('o.o.o', 41, 10); ghost(43, 5); put('L', 49, 14); put('X.Y', 52, 14);
+});
+
+level('Rebonds dans le noir', 'nuit', 50, ({ f, put, gate, tools, target, dark, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 49, 0, 1, 18); f('#', 0, 15, 50, 3); put('1.2', 2, 14); tools('gonfle epines'); dark();
+  hint(5, 9, 'Deux étages à grimper.\nPouf éclaire et fait trampoline'); f('M', 10, 9, 1, 6); f('#', 11, 9, 9, 6); put('L', 12, 8); put('oo', 14, 7);
+  f('M', 19, 3, 1, 6); f('#', 20, 3, 7, 12); put('b', 18, 5); put('L', 21, 2); put('k', 23, 2); put('L', 28, 14); gate(31, 1);
+  target(37, 6, 2); gate(38, 2); put('aa', 34, 9); f('v', 40, 15, 2); put('X.Y', 45, 14);
+});
+
+level('Ça pique !', 'velours', 62, ({ f, put, gate, gun, fan, tools, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 61, 0, 1, 18); f('#', 0, 15, 62, 3); put('1.2', 2, 14); tools('bulle');
+  hint(5, 9, 'Une fléchette crève la bulle.\nSautez par-dessus !'); f('m', 8, 15, 10); put('bbb', 11, 11); gun(20, 14, -1, 190, 230); put('L', 22, 14);
+  fan(26, 14, 12); f('#', 28, 5, 7, 10); gun(28, 10, -1, 150); put('a', 26, 8); put('b', 26, 6); put('L', 30, 4); put('oo', 32, 4); put('L', 36, 14);
+  put('p', 38, 14); gate(41, 0); put('p', 44, 14); f('s', 46, 15, 3); put('aaa', 46, 13); f('m', 51, 15, 3); put('bbb', 51, 13); put('X.Y', 57, 14);
+});
+
+level('Le grand goûter', 'fete', 61, ({ secret, f, put, gate, fan, tools, hug, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 60, 0, 1, 18); f('#', 0, 15, 61, 3); put('1.2', 2, 14); tools('bulle gonfle');
+  f('M', 9, 8, 1, 7); f('#', 10, 8, 7, 7); put('oo', 13, 7); put('L', 18, 14); f('m', 20, 15, 10); put('a.a.a', 22, 12); put('L', 31, 14);
+  fan(35, 14, 12); f('#', 37, 5, 7, 10); put('L', 38, 4); hug(40, 4, 0); gate(42, 0, 1, 4); put('L', 45, 14);
+  hint(47.5, 9.6, 'Le levier est là-haut.\nQui fait trampoline ?'); f('=', 48, 7, 3); put('k', 49, 6); put('bb', 47, 12); gate(53, 1); put('X.Y', 56, 14); secret(12, 13, 5, 2, 'r');
+});
+
+level('La tour de guimauve', 'guimauve', 79, ({ secret, f, put, gate, tools, target, hug, hint }) => {
+  f('#', 0, 0, 1, 18); f('#', 78, 0, 1, 18); f('#', 0, 15, 79, 3); put('1.2', 2, 14); tools('bulle gonfle epines');
+  target(11, 6, 0); gate(12, 0); put('L', 14, 14); f('m', 17, 15, 10); put('a.a.a', 19, 12); put('L', 28, 14);
+  f('M', 33, 9, 1, 6); f('#', 34, 9, 9, 6); put('L', 35, 8); put('oo', 37, 7); f('M', 42, 3, 1, 6); f('#', 43, 3, 7, 12); put('b', 41, 5); put('L', 44, 2); put('k', 46, 2); put('L', 52, 14); gate(55, 1);
+  f('v', 58, 15, 8); put('o.o.o', 59, 10); put('L', 67, 14); hug(69, 14, 2); gate(71, 2); put('X.Y', 74, 14); hint(4.5, 8.8, 'Le grand final :\ntous vos tours y passent !');
+  secret(45, 13, 5, 2, 'r');
 });
