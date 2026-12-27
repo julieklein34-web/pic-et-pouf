@@ -1,5 +1,5 @@
 /* Niveaux. Une case = 40 px, 18 lignes. Le sol est en ligne 15, on pose les objets en ligne 14.
-   # tissu     = passerelle   K liège (Pic y grimpe)   s bac vert, coussin de cactus (Pic)   m bac rose, limonade (Pouf)   v bac rayé (personne)
+   # tissu     = passerelle   K liège (Pic y grimpe)   s peau de cactus (Pic)   m bac rose, limonade (Pouf)   v bac rayé (personne)
    I bulle de gomme verte (Pic la crève)   E pompon rose (Pouf le souffle)   N piñata (Pic la crève)
    o ticket   a fleur de Pic   b moulin de Pouf   C caisse   T trampoline   G auto-tamponneuse
    1 départ Pic   2 départ Pouf   X porte de Pic   Y porte de Pouf   L lanterne (point de reprise)
@@ -53,7 +53,7 @@ level('La rencontre', 'aube', 45, ({ secret, f, put, hint }) => {
   f('m', 9, 15, 3); put('bbb', 9, 13);
   hint(10.5, 10.4, 'Bac rose : Pouf y flotte,\nPic y coule');
   f('s', 14, 15, 3); put('aaa', 14, 13);
-  hint(15.5, 10.4, 'Bac vert : Pic s’y promène,\nPouf y éclate');
+  hint(15.5, 10.4, 'Cactus : Pic s’y promène,\nPouf y éclate');
   put('N.N', 19, 11); put('o', 20, 9); hint(20, 12.4, 'Pic crève les piñatas');
   put('G', 22, 14); put('C', 25, 14);
   hint(24.5, 9, 'Poussez la caisse au mur…\nou montez sur la tête de l’autre !');
