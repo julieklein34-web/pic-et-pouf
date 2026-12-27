@@ -43,6 +43,7 @@ function makeGame(n) {
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < D.W; x++) {
     const k = g.grid[y][x], X = x * T, Y = y * T; let clear = true, i;
     if (k === '1') g.pic = P('pic', x, y); else if (k === '2') g.pouf = P('pouf', x, y);
+    else if (k === 'Z') g.pick.push({ k, sw: 0, x: X + 20, y: Y + 16 });
     else if ('oabN'.includes(k)) { g.pick.push({ k, sw: 0, x: X + 20, y: Y + 20 }); g.total++; }
     else if (k === 'C') g.crates.push({ crate: true, x: X, y: Y, w: 40, h: 40, vy: 0, ground: null, home: [X, Y] });
     else if (k === 'T') g.springs.push({ x: X, y: Y, q: 0 }); else if (k === 'G') g.cars.push({ x: X - 8, y: Y + 13, w: 56, h: 27, vx: -1.5, flat: false });
@@ -56,11 +57,15 @@ function makeGame(n) {
   g.fans = D.fans.map(f => ({ ch: f.ch, x: f.x * T, y: f.y * T, reach: f.reach * T }));
   g.guns = D.guns.map(d => { g.grid[d.y][d.x] = 'D'; return { ...d, wait: d.phase }; });
   const at = o => ({ ...o, x: o.x * T, y: o.y * T, on: 0, spin: 0 });
-  g.targets = D.targets.map(at); g.mills = D.mills.map(at); g.hugs = D.hugs.map(at); g.seesaws = D.seesaws.map(s => ({ x: s.x * T, y: s.y * T, a: 1, to: 1 }));
+  g.targets = D.targets.map(at); g.mills = D.mills.map(at); g.hugs = D.hugs.map(at); g.cannons = D.cannons.map(at); g.ghosts = D.ghosts.map((h, i) => ({ x: h.x * T + 20, y: h.y * T + 20, hx: h.x * T + 20, hy: h.y * T + 20, off: 0, t: i * 40, face: -1 }));
+  g.boss = D.boss && { x: D.boss.x * T, hp: 3, nose: 12 * T + 10, open: 0, hurt: 0, shot: 150, n: 0, t: 0 }; g.seesaws = D.seesaws.map(s => ({ x: s.x * T, y: s.y * T, a: 1, to: 1 }));
   g.spines = []; g.perches = []; g.rope = false; g.latch = [0, 0, 0, 0]; g.pl = [g.pic, g.pouf]; g.cam = null; return g;
 }
 function startLevel(n) {
-  clearInput(); G = makeGame(n); G.static = buildTerrain({ W: G.W, grid: G.grid }, G.th, 1.75);
+  clearInput(); G = makeGame(n); const sq = G.D.secret; G.static = buildTerrain({ W: G.W, grid: G.grid, secret: sq }, G.th, 1.75);
+  if (sq) { // le faux mur, dessiné par-dessus et effacé quand on y entre
+    const full = G.grid.map((r, y) => r.map((k, x) => x >= sq.x && x < sq.x + sq.w && y >= sq.y && y < sq.y + sq.h ? '#' : k)); G.veil = { a: 1, cv: buildTerrain({ W: G.W, grid: full }, G.th, 1.75, sq) };
+  }
   $('#nom').textContent = G.D.name; show('play');
 }
 
@@ -117,6 +122,7 @@ function step() {
   const g = G; g.t++; if (!g.won) g.time++;
   // dalles et leviers
   for (const p of g.plates) { const z = { x: p.x + 7, y: p.y + 30, w: 26, h: 10 }, was = p.down; p.down = g.pl.some(q => !q.dead && !(p.heavy && q.kind === 'pouf') && hit(q, z)) || g.crates.some(q => hit(q, z)); if (p.down !== was) Sound.play('plate'); }
+  for (const o of D_(g).ands) g.act[o[2]] = !!g.latch[o[2]]; for (const h of g.hugs) g.act[h.ch] = !!g.latch[h.ch];
   for (let i = 0; i < 4; i++) g.act[i] = !!g.tog[i] || g.plates.some(p => p.ch === i && p.down) || !!g.latch[i] || [...g.targets, ...g.mills].some(o => o.ch === i && o.on > 0);
   for (const [a, b, o] of D_(g).ands) if (g.act[a] && g.act[b] && !g.latch[o]) { g.latch[o] = 1; Sound.play('check'); }
   for (const o of [...g.targets, ...g.mills]) { if (o.on > 0) o.on--; o.spin += o.on > 0 ? .3 : .01; }
@@ -127,6 +133,8 @@ function step() {
     const len = Math.hypot(m.dx, m.dy), sp = m.speed / len; let np;
     if (m.kind === 'cloud') { // nuage : avance au souffle de Pouf, revient seul s'il est oublié
       m.v ??= 0; m.q ??= 0; m.idle = g.pl.some(b => b.ground === m) ? 0 : (m.idle || 0) + 1; if (m.idle > 300 && m.q > 0) m.v = -1.6; np = m.q + m.v / len; if (np <= 0 || np >= 1) { np = Math.max(0, Math.min(1, np)); m.v = 0; } m.v *= .98;
+    } else if (m.kind === 'train') { // part quand les deux sont à bord, revient à vide
+      m.q ??= 0; const on = g.pl.filter(b => b.ground === m).length, there = g.pl.some(b => b.ground !== m && b.x > m.x0 + m.dx); if (on === 2 || (on && there)) m.go = true; m.idle = on || g.pl.some(b => !b.dead && b.x > m.x - 60 && b.x < m.x + m.w + 40 && b.y < m.y + 60 && !b.safe) ? 0 : (m.idle || 0) + 1; if (m.idle > 70) m.go = false; m.v = m.go ? Math.min(1, (m.v || 0) + .02) : m.idle > 70 && m.q > 0 ? -2.4 : 0; np = Math.max(0, Math.min(1, m.q + m.v * sp));
     } else if (m.kind === 'loop') { m.p += .5 * sp; np = .5 - .5 * Math.cos(m.p * Math.PI); }
     else { let want = g.act[m.ch] ? 1 : 0; if (m.rev > 0) { m.rev--; want = 1; } m.q ??= 0; np = m.q + Math.max(-sp, Math.min(sp, want - m.q)); }
     const nx = m.x0 + m.dx * np, ny = m.y0 + m.dy * np, dx = nx - m.x, dy = ny - m.y, ox = m.x, oy = m.y;
@@ -139,9 +147,10 @@ function step() {
   for (const c of g.crates) { c.vy = Math.min(14, c.vy + GRAV); const r = moveY(c, c.vy); if (r.g) { if (c.vy > 5) { g.shake = 4; Sound.play('bump'); } c.vy = 0; } c.ground = r.g; if (c.y > ROWS * T + 80) { [c.x, c.y] = c.home; c.vy = 0; } }
   // personnages
   if (g.rope) stepPair(input.pic, input.pouf); else for (const p of g.pl) { stepPlayer(p, g.won ? {} : input[p.kind]); if (g.rope) break; }
-  stepSpines();
+  stepSpines(); stepGhosts(); if (g.boss) stepBoss(g.boss);
   // autos-tamponneuses : on monte dessus, elles bousculent Pouf, Pic les crève
   for (const f of g.cars) {
+    const sq = g.D.secret; if (sq && !f.flat && f.y > sq.y * T - 5 && f.y < (sq.y + sq.h) * T && f.x + f.w > sq.x * T - 4 && f.x < (sq.x + sq.w) * T + 4) f.vx = Math.abs(f.vx) * (f.x + f.w / 2 < (sq.x + sq.w / 2) * T ? -1 : 1); // ne révèle pas le passage
     if (f.flat) continue; f.x += f.vx; const ax = f.vx > 0 ? f.x + f.w : f.x, tx = Math.floor(ax / T), ty = Math.floor((f.y + 14) / T);
     if (SOLID.includes(tile(tx, ty)) || tile(tx, ty + 1) !== '#' || [...g.crates, ...g.movers].some(o => hit(f, o))) { f.x -= f.vx; f.vx *= -1; } else carry(f, f.vx, 0);
     for (const p of g.pl) if (!p.dead && p.ground !== f && hit(p, { x: f.x, y: f.y + 6, w: f.w, h: f.h - 6 })) {
@@ -161,7 +170,7 @@ function step() {
   for (const [id, v] of g.melt) {
     const [x, y] = id.split(',').map(Number), k = g.grid[y][x], n = v + .045; g.melt.set(id, n);
     if (v < .3 && n >= .3) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const q = (x + a) + ',' + (y + b); if (g.grid[y + b]?.[x + a] === k && !g.melt.has(q)) g.melt.set(q, 0); }
-    if (n >= 1) { g.melt.delete(id); g.grid[y][x] = ' '; burst(x * T + 20, y * T + 20, 9, k === 'I' ? ['#ffd9f4', '#f59be0'] : ['#fff', '#fffdf2', '#e9dcc8'], k === 'I' ? 4 : 5); }
+    if (n >= 1) { g.melt.delete(id); g.grid[y][x] = ' '; burst(x * T + 20, y * T + 20, 9, k === 'I' ? ['#d9f7b0', '#8fd45a'] : ['#fff', '#ffc4d8', '#ff8fb3'], k === 'I' ? 4 : 5); }
   }
   for (const s of g.springs) s.q *= .86;
   for (const p of g.parts) { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= .97; p.l -= p.d; } g.parts = g.parts.filter(p => p.l > 0);
@@ -173,15 +182,20 @@ function step() {
 }
 function stepPlayer(p, i) {
   if (p.safe) p.safe--;
-  if (p.dead) { if (--p.dead === 0) { [p.x, p.y] = p.sp; p.h = 46; p.gust = 0; p.vx = p.vy = 0; p.ground = null; p.safe = 80; burst(p.x + 12, p.y + 24, 12, p.kind === 'pic' ? ['#a6dc72'] : ['#ff8fb3'], 3); } return; }
+  if (p.dead) { if (--p.dead === 0) { [p.x, p.y] = p.sp; p.h = 46; p.gust = p.shot = 0; p.can = null; p.vx = p.vy = 0; p.ground = null; p.safe = 80; burst(p.x + 12, p.y + 24, 12, p.kind === 'pic' ? ['#a6dc72'] : ['#ff8fb3'], 3); } return; }
   if (p.knock) { p.knock--; i = {}; } if (p.cool) p.cool--;
+  if (p.can) { // dans le canon : Pouf doit souffler la mèche
+    const o = p.can; p.x = o.x + 8; p.y = o.y - 26; p.vx = p.vy = 0; p.ground = null; p.face = Math.sign(o.vx); i.actNow = false; if (i.jumpBuf && p.canT-- < 0) { p.can = null; p.y = o.y - 46; } return;
+  }
+  if (p.shot) { i = {}; }
   const dir = (i.right ? 1 : 0) - (i.left ? 1 : 0); if (dir) p.face = dir;
   if (!p.knock) p.vx += (dir * RUN - p.vx) * (p.ground ? .28 : .18); if (Math.abs(p.vx) < .05) p.vx = 0;
   p.pushing = false; p.moving = !!dir; if (p.gust) { p.gust--; if (!p.ground) p.vx = p.gustDir * (RUN + 3.4); else p.gust = 0; }
   // action maintenue contre une caisse : on la tire
   const grab = i.act && p.ground && G.crates.find(o => Math.abs(o.y - 6 - p.y) < 3 && (Math.abs(o.x - p.x - 24) < 5 || Math.abs(o.x + 40 - p.x) < 5)), side = grab ? Math.sign(grab.x + 8 - p.x) : 0;
   if (grab) { p.face = side; p.vx = Math.max(-1.9, Math.min(1.9, p.vx)); }
-  const mx = moveX(p, p.vx, true); if (mx) carry(p, mx, 0);
+  if (p.shot) p.vx = p.shot; const mx = moveX(p, p.vx, true); if (mx) carry(p, mx, 0); if (p.shot && (Math.abs(mx) < 1 || p.ground)) p.shot = 0;
+  if (p.shot && G.t % 2) burst(p.x + 12, p.y + 30, 1, ['#fff', '#ffd76a'], 1.5, 'star');
   if (grab && mx * side < 0) { const m = moveX(grab, mx); if (m) carry(grab, m, 0); p.pushing = true; } if (Math.abs(mx) < Math.abs(p.vx) * .5 && !p.pushing) p.vx = mx;
   p.run += Math.abs(mx) * .085 * (p.pushing ? 1.8 : 1);
   // saut : tampon + temps de grâce + hauteur variable
@@ -221,7 +235,7 @@ function collect(p) {
       Sound.play('check'); burst(l.x + 20, l.y, 10, p.kind === 'pic' ? ['#a6dc72'] : ['#ff8fb3'], 3); }
   G.pick = G.pick.filter(c => {
     if (c.k === 'N') { if (!hit(p, { x: c.x - 20, y: c.y - 20, w: 40, h: 40 })) return true; if (p.kind === 'pouf') { c.sw = Math.max(-.4, Math.min(.4, p.vx * .08)); return true; } popPinata(c); return false; }
-    if ((c.k === 'a' && p.kind !== 'pic') || (c.k === 'b' && p.kind !== 'pouf') || !hit(p, { x: c.x - 18, y: c.y - 18, w: 36, h: 36 })) return true; gain(c.k, c.x, c.y); return false; });
+    if ((c.k === 'a' && p.kind !== 'pic') || (c.k === 'b' && p.kind !== 'pouf') || !hit(p, { x: c.x - 18, y: c.y - 18, w: 36, h: 36 })) return true; if (c.k === 'Z') { G.plush = true; Sound.play('win'); burst(c.x, c.y, 40, ['#ffc83d', '#ff8fb3', '#8fd45a', '#fff'], 6, 'heart'); return false; } gain(c.k, c.x, c.y); return false; });
 }
 const fanOn = f => f.ch < 0 || G.act[f.ch];
 
@@ -230,19 +244,45 @@ const D_ = g => g.D, has = t => G.D.tools.includes(t);
 function power(p, dir) {
   if (p.cool) return;
   if (p.kind === 'pic') {
-    const q = G.pouf; if (has('ficelle') && !q.dead && Math.hypot(q.x - p.x, q.y - p.y) < 85) return grabRope();
+    const q = G.pouf; if (has('ficelle') && !q.dead && Math.hypot(q.x - p.x, q.y - p.y) < 85 && !G.cannons.some(o => near(p, o))) return grabRope();
+    const o = G.cannons.find(o => near(p, o)); if (o && p.ground) { p.can = o; p.canT = 0; input.pic.jumpBuf = 0; Sound.play('lever'); return; }
     if (!has('epines')) return; const d = p.cling ? -Math.sign(dir) : p.face; p.cool = 16; Sound.play('jump2'); G.spines.push({ x: p.x + 12 + d * 16, y: p.y + 22, d }); p.vx -= d * .8;
   } else if (has('souffle')) {
     p.cool = 20; p.puff = 14; Sound.play('blow'); const d = p.face, z = { x: d > 0 ? p.x + 20 : p.x - 204, y: p.y - 34, w: 208, h: 96 };
     for (let i = 0; i < 12; i++) G.parts.push({ x: p.x + 12 + d * 16, y: p.y + 14 + Math.random() * 14, vx: d * (5 + Math.random() * 6), vy: (Math.random() - .5) * 2, r: 2 + Math.random() * 3, c: 'rgba(255,255,255,.85)', l: 1, d: .035, g: 0 });
     for (const m of G.mills) if (hit(z, { x: m.x, y: m.y - 14, w: 40, h: 54 })) { if (!(m.on > 0)) Sound.play('lever'); m.on = m.time; }
     for (const m of G.movers) if (m.kind === 'cloud' && hit(z, m)) { m.v = Math.max(-3.2, Math.min(3.2, (m.v || 0) + d * 3)); m.idle = 0; }
-    const q = G.pic; if (!q.dead && !q.ground && hit({ ...z, y: p.y - 190, h: 260 }, q)) { q.gust = 24; q.gustDir = d; burst(q.x + 12, q.y + 24, 8, ['#fff'], 3); }
+    for (const h of G.ghosts) if (!h.off && hit({ ...z, y: p.y - 90, h: 190, x: z.x - 20, w: 248 }, { x: h.x - 18, y: h.y - 20, w: 36, h: 40 })) { h.off = 260; h.vx = d * 7; Sound.play('melt'); burst(h.x, h.y, 16, ['#fff', '#d9d2ff'], 4); }
+    for (const o of G.cannons) if (G.pic.can === o && hit(z, { x: o.x - 10, y: o.y - 20, w: 60, h: 60 })) { const q = G.pic; q.can = null; q.y = o.y - 40; q.vy = o.vy; q.shot = o.vx; q.cut = false; o.fire = 14; G.shake = 9; Sound.play('smash'); Sound.play('spring'); burst(o.x + 30, o.y - 6, 24, ['#fff', '#ffc83d', '#e8604c'], 6); return; }
+    const q = G.pic; if (!q.dead && !q.can && !G.rope && !q.shot && !q.ground && hit({ ...z, y: p.y - 190, h: 260 }, q)) { q.gust = 24; q.gustDir = d; burst(q.x + 12, q.y + 24, 8, ['#fff'], 3); }
   }
+}
+const near = (p, o) => Math.abs(p.x + 12 - o.x - 20) < 34 && Math.abs(p.y + 46 - o.y - 40) < 12;
+function stepGhosts() {
+  const p = G.pic, py = p.y + p.h - 24, px = p.x + 12;
+  for (const h of G.ghosts) {
+    h.t++; if (h.off) { h.off--; h.x += h.vx || 0; h.vx = (h.vx || 0) * .93; if (!h.off) { h.x = h.hx; h.y = h.hy; h.born = 40; } continue; } if (h.born) { h.born--; continue; }
+    const see = !p.dead && !p.safe && Math.hypot(px - h.x, py - h.y) < 380, tx = see ? px : h.hx, ty = see ? py : h.hy, d = Math.hypot(tx - h.x, ty - h.y), v = see ? 1.45 : 1; if (d > 2) { h.x += (tx - h.x) / d * v; h.y += (ty - h.y) / d * v; h.face = Math.sign(tx - h.x) || h.face; } h.see = see;
+    if (see && d < 30 && !G.won) { kill(p); h.off = 120; h.vx = 0; }
+  }
+}
+/* Monsieur Ressort : Pouf fait tourner un moulin, il baisse sa garde ; Pic lui pique le nez. Trois fois. */
+function stepBoss(b) {
+  b.t++; if (b.hurt) b.hurt--; const goal = [9 * T, 9 * T, 10 * T + 20, 12 * T + 10][b.hp]; b.nose += (goal - b.nose) * .04;
+  if (b.hp <= 0) { b.gone = (b.gone || 0) + 1; if (b.gone < 90 && b.gone % 9 === 0) { burst(b.x + 40 + Math.random() * 170, 360 + Math.random() * 220, 22, ['#ff5f98', '#ffc83d', '#8fd45a', '#8fe3e0', '#fff'], 7, ['star', 'heart', 'flower'][b.gone / 9 % 3]); G.shake = 6; Sound.play('smash'); } if (b.gone === 90) { G.latch[3] = 1; Sound.play('win'); } return; }
+  b.open += ((G.act[0] && !b.hurt ? 1 : 0) - b.open) * .12;
+  if (--b.shot <= 0 && !G.won) { b.shot = 62 + b.hp * 22; G.darts.push({ x: b.x + 10, y: b.n++ % 3 === 2 ? 12 * T - 24 : 14 * T + 20, dir: -1 }); b.spit = 12; Sound.play('jump2'); } if (b.spit) b.spit--;
+  for (const p of G.pl) if (!p.dead && !p.knock && p.x + 24 > b.x + 24 && p.x < b.x + 330) { p.knock = 20; p.vx = -9; p.vy = -8; p.ground = null; p.cut = false; G.shake = 6; Sound.play('bump'); }
+}
+function hitNose(s, z) {
+  const b = G.boss; if (!b || b.hp <= 0 || !hit(z, { x: b.x + 60, y: b.nose - 26, w: 50, h: 52 })) return false;
+  if (b.open < .6) { Sound.play('bump'); burst(s.x, s.y, 6, ['#fff', '#cfc4d2'], 3); return true; }
+  b.hp--; b.hurt = 80; for (const m of G.mills) m.on = 0; G.shake = 12; Sound.play('smash'); Sound.play('check'); burst(b.x + 70, b.nose, 40, ['#e8344c', '#ffc83d', '#fff'], 8, 'star');
+  if (b.hp > 0) G.ghosts.push({ x: b.x + 100, y: 200, hx: b.x - 40 - b.hp * 160, hy: 220, off: 0, t: 0, face: -1, born: 60 }); else { for (const h of G.ghosts) h.off = 1e9; G.darts = []; } return true;
 }
 function stepSpines() {
   G.spines = G.spines.filter(s => {
-    s.x += s.d * 9; const z = { x: s.x - 9, y: s.y - 3, w: 18, h: 6 };
+    s.x += s.d * 9; const z = { x: s.x - 9, y: s.y - 3, w: 18, h: 6 }; if (hitNose(s, z)) return false;
     for (const t of G.targets) if (hit(z, { x: t.x + 2, y: t.y + 2, w: 36, h: 36 })) { t.on = t.time; Sound.play('check'); burst(t.x + 20, t.y + 20, 12, ['#ffc83d', '#fff', '#d43a4c'], 4, 'star'); return false; }
     const n = G.pick.find(c => c.k === 'N' && hit(z, { x: c.x - 18, y: c.y - 18, w: 36, h: 36 })); if (n) { popPinata(n); G.pick.splice(G.pick.indexOf(n), 1); return false; }
     for (const c of G.cars) if (!c.flat && hit(z, c)) { c.flat = true; Sound.play('pop'); return false; }
@@ -268,7 +308,7 @@ function grabRope() {
 function release() { const p = G.pic, q = G.pouf; if (!G.rope) return; G.rope = false; p.h = 46; p.y += 48; q.x = p.x; q.y = p.y - 48; q.vy = Math.min(1, p.vy); q.air = 1; p.cool = q.cool = 14; p.ground = q.ground = null; }
 function stepPair(ip, iq) {
   const p = G.pic, q = G.pouf; if (G.won) ip = iq = {}; for (const b of [p, q]) if (b.safe) b.safe--;
-  if (ip.actNow || ip.jumpBuf) { ip.actNow = false; ip.jumpBuf = 0; return release(); } iq.actNow = false;
+  if (ip.actNow || ip.jumpBuf) { ip.actNow = false; ip.jumpBuf = 0; return release(); } if (q.cool) q.cool--; if (iq.actNow) { iq.actNow = false; if (!p.nearHug) power(q, 0); }
   const dir = Math.sign((iq.right ? 1 : 0) - (iq.left ? 1 : 0) || (p.ground ? (ip.right ? 1 : 0) - (ip.left ? 1 : 0) : 0)); if (dir) p.face = q.face = dir;
   p.vx += (dir * 3.5 - p.vx) * (p.ground ? .25 : .1); if (Math.abs(p.vx) < .05) p.vx = 0; p.moving = !!dir; const mx = moveX(p, p.vx); if (Math.abs(mx) < Math.abs(p.vx) * .5) p.vx = mx; p.run += Math.abs(mx) * .085;
   if (p.ground) p.coyote = 7; else if (p.coyote) p.coyote--;
@@ -299,7 +339,7 @@ function render() {
   const see = (X, w = 40) => X + w > x - 60 && X < x + W + 60;
   for (const q of g.D.hints) if (see(q.x * T - 150, 300)) drawHint(c, q.x * T, q.y * T, q.text);
   for (const d of g.doors) drawDoor(c, d.x, d.y, d.pic, d.open, t);
-  for (const h of g.hugs) drawHug(c, h, g.latch[h.ch], t); for (const m of g.mills) drawMill(c, m); for (const o of g.targets) drawTarget(c, o);
+  if (g.boss) drawBoss(c, g.boss, t); for (const h of g.hugs) drawHug(c, h, g.latch[h.ch], t); for (const m of g.mills) drawMill(c, m); for (const o of g.targets) drawTarget(c, o);
   for (const l of g.lamps) drawLantern(c, l.x, l.y, l.pic, l.pouf, t);
   for (const m of g.movers) if (see(m.x, m.w)) drawMover(c, m, m.ch >= 0 && g.act[m.ch], t);
   c.drawImage(g.static, 0, -EXTRA * T, LW, (ROWS + EXTRA) * T);
@@ -322,6 +362,12 @@ function render() {
     drawHero(c, p.kind, { t: clock, run: p.run, moving: p.moving, vx: p.vx, vy: g.rope && p.kind === 'pic' ? 6 : p.ground ? 0 : p.vy, ground: !!p.ground && !(g.rope && p.kind === 'pic' && !p.moving), face: p.face, push: p.pushing || p.cling, glide: p.glide || (p.puff > 0 && p.puff--), air: p.air, happy: !!g.won || g.hugs.some(h => h.n > 0), sx: p.sx }); c.restore();
     if (p.lever && !g.won) { const Y = p.y - 34 + Math.sin(t * 5) * 2; box(c, p.x - 2, Y, 28, 26, 6, '#fff', 2); c.fillStyle = INK; c.font = '800 17px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(TOUCH ? '✦' : p.kind === 'pic' ? 'S' : '↓', p.x + 12, Y + 14); }
   }
+  if (g.veil) {
+    const q = g.D.secret, v = g.veil, X = q.x * T, Y = q.y * T, inn = g.pl.some(p => !p.dead && p.x + 20 > X && p.x + 4 < X + q.w * T && p.y + p.h > Y + 4 && p.y < Y + q.h * T); if (inn && !v.seen) { v.seen = true; Sound.play('check'); }
+    v.a += ((inn ? 0 : 1) - v.a) * .14; if (v.a > .01) { c.globalAlpha = v.a; c.drawImage(v.cv, X - T, Y - T, (q.w + 2) * T, (q.h + 2) * T); drawPatch(c, q.side === 'l' ? X + 21 : X + q.w * T - 21, Y + 34); c.globalAlpha = 1; }
+  }
+  for (const o of g.cannons) { drawCannon(c, o, g.pic.can === o, t); if (o.fire) o.fire--; }
+  if (g.D.dark) drawDark(c, g, x, y, W, h, t); for (const o of g.ghosts) drawGhost(c, o, t);
   for (const p of g.parts) { c.globalAlpha = Math.max(0, p.l); if (p.shape === 'flower') flowerIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'wind') windIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'star') starIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'heart') heartIcon(c, p.x, p.y, p.r * 1.4, p.c); else if (p.shape === 'brick') { c.fillStyle = p.c; c.fillRect(p.x - p.r, p.y - p.r, p.r * 2.4, p.r * 1.8); } else if (p.shape === 'coin') drawCoin(c, 'o', p.x, p.y, t * 4); else dot(c, p.x, p.y, p.r, p.r, p.c); } c.globalAlpha = 1;
   const txt = (s, v) => { const e = $(s); if (e.textContent !== v) e.textContent = v; };
   txt('#pieces', g.coins + ' / ' + g.total); txt('#temps', mmss(g.time));
@@ -356,16 +402,21 @@ function show(s) {
 }
 const starSvg = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21.200l1.4-7L2 9.400l7-.8z" fill="${on ? '#ffc933' : 'rgba(43,24,48,.18)'}" stroke="#2b1830" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 const count = s => (s ? 1 + (s.all ? 1 : 0) + (s.safe ? 1 : 0) : 0);
+const bearSvg = on => `<svg viewBox="0 0 24 24" class="ours" aria-hidden="true"><g fill="${on ? '#e8a05c' : '#cdbfae'}" stroke="#2b1830" stroke-width="1.8"><circle cx="6" cy="6.500" r="3.600"/><circle cx="18" cy="6.500" r="3.600"/><circle cx="12" cy="13" r="8.500"/></g><g fill="#2b1830"><circle cx="9" cy="11.500" r="1.300"/><circle cx="15" cy="11.500" r="1.300"/><ellipse cx="12" cy="15" rx="2" ry="1.500"/></g></svg>`;
+let chap = -1;
 function drawLevels() {
-  const open = LEVELS.findIndex((_, i) => !save[i]), last = open < 0 ? LEVELS.length - 1 : open;
-  $('#niveaux').innerHTML = LEVELS.map((l, i) => { const n = count(save[i]), ok = i <= last; return `<button data-n="${i}" ${ok ? '' : 'disabled'} aria-label="Niveau ${i + 1}, ${l.name}${ok ? `, ${n} étoile${n > 1 ? 's' : ''}` : ', verrouillé'}" title="${l.name}"><b>${i + 1}</b><span>${[0, 1, 2].map(k => starSvg(k < n)).join('')}</span></button>`; }).join('');
-  $('#jouer').textContent = Object.keys(save).length ? 'Continuer' : 'Jouer'; $('#jouer').dataset.n = open < 0 ? 0 : open;
+  const open = LEVELS.findIndex((_, i) => !save[i]), next = open < 0 ? 0 : open, here = G ? G.n : next; if (chap < 0 || G) chap = CHAPTERS.findIndex(([, a, n]) => here < a + n);
+  const [name, first, len] = CHAPTERS[chap]; const own = LEVELS.slice(first, first + len).map((l, q) => l.secret ? !!save[first + q]?.sec : null).filter(v => v !== null);
+  $('#chapitre').innerHTML = `${chap + 1}. ${name} <small title="Peluches secrètes">${bearSvg(own.some(Boolean))}${own.filter(Boolean).length}/${own.length}</small>`; $('#avant').disabled = chap === 0; $('#apres').disabled = chap === CHAPTERS.length - 1;
+  $('#niveaux').style.setProperty('--n', len > 6 ? len / 2 : len);
+  $('#niveaux').innerHTML = LEVELS.slice(first, first + len).map((l, q) => { const i = first + q, n = count(save[i]), ok = q === 0 || i <= next || save[i - 1] || save[i]; return `<button data-n="${i}" ${ok ? '' : 'disabled'} aria-label="Niveau ${i + 1}, ${l.name}${ok ? `, ${n} étoile${n > 1 ? 's' : ''}` : ', verrouillé'}" title="${l.name}"><b>${i + 1}</b><span>${[0, 1, 2].map(k => starSvg(k < n)).join('')}</span></button>`; }).join('');
+  $('#jouer').textContent = Object.keys(save).length ? 'Continuer' : 'Jouer'; $('#jouer').dataset.n = next;
 }
 function finish() {
   const g = G, all = g.coins === g.total, safe = g.falls === 0, old = save[g.n] || {};
-  save[g.n] = { all: all || !!old.all, safe: safe || !!old.safe, best: Math.min(old.best || 1e9, g.time) }; try { localStorage.setItem('sl-progres', JSON.stringify(save)); } catch {}
-  const last = g.n === LEVELS.length - 1; $('#bravo').textContent = last ? 'Le plus beau des câlins !' : 'Niveau réussi !';
-  $('#bilan').innerHTML = [[1, 'Arrivés ensemble en ' + mmss(g.time)], [all, `Tickets, fleurs et moulins : ${g.coins} sur ${g.total}`], [safe, g.falls ? `${g.falls} chute${g.falls > 1 ? 's' : ''} (zéro pour l’étoile)` : 'Aucune chute']].map(([k, s]) => `<li>${starSvg(k)}${s}</li>`).join('');
+  save[g.n] = { all: all || !!old.all, safe: safe || !!old.safe, best: Math.min(old.best || 1e9, g.time), sec: !!(g.plush || old.sec) }; try { localStorage.setItem('sl-progres', JSON.stringify(save)); } catch {}
+  const last = g.n === LEVELS.length - 1; $('#bravo').textContent = last ? 'La fête est sauvée, câlin général !' : 'Niveau réussi !';
+  $('#bilan').innerHTML = [[1, 'Arrivés ensemble en ' + mmss(g.time)], [all, `Tickets, fleurs et moulins : ${g.coins} sur ${g.total}`], [safe, g.falls ? `${g.falls} chute${g.falls > 1 ? 's' : ''} (zéro pour l’étoile)` : 'Aucune chute']].map(([k, s]) => `<li>${starSvg(k)}${s}</li>`).join('') + (g.D.secret ? `<li>${bearSvg(save[g.n].sec)}${g.plush ? 'Peluche secrète trouvée !' : save[g.n].sec ? 'Peluche secrète déjà trouvée' : 'Une peluche se cache encore ici…'}</li>` : '');
   $('#suivant').textContent = last ? 'Retour à l’accueil' : 'Niveau suivant'; show('win');
 }
 document.addEventListener('click', e => {
@@ -374,6 +425,7 @@ document.addEventListener('click', e => {
   else switch (b.dataset.do) {
     case 'pause': show('pause'); break; case 'reprendre': show('play'); break; case 'refaire': startLevel(G.n); break; case 'accueil': show('title'); break;
     case 'suivant': G.n < LEVELS.length - 1 ? startLevel(G.n + 1) : show('title'); break;
+    case 'avant': chap--; drawLevels(); break; case 'apres': chap++; drawLevels(); break;
     case 'son': Sound.toggle(); labels(); break;
     case 'plein': (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}); break;
   }

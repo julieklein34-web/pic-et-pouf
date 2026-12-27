@@ -17,6 +17,19 @@ Un cactus qui rêve d'un câlin, un ballon qui a peur des piquants. Jeu de plate
 - **Bascule** : Pic saute d'un côté, Pouf s'envole de l'autre.
 - **Câlin** : S et ↓ ensemble sur le tapis au cœur.
 
+## Chapitre 3 : les attractions de minuit (niveaux 17 à 22)
+
+- **Canon** : Pic entre avec S, Pouf souffle la mèche.
+- **Fantômes** : ils poursuivent Pic, Pouf les chasse d'un souffle.
+- **Noir** : Pouf éclaire le chemin.
+- **Train** : il part quand les deux sont à bord.
+- **Monsieur Ressort** : Pouf souffle un moulin, il baisse sa garde, Pic vise son nez. Trois fois.
+
+## Couleurs et secrets
+
+Vert : pour Pic. Rose : pour Pouf. Rayé jaune et noir : pour personne.
+Douze peluches se cachent derrière de faux murs, marqués d'un carré cousu.
+
 ## Installer sur l'écran d'accueil
 
 - **iPhone, iPad** (Safari) : Partager, puis « Sur l'écran d'accueil ».
