@@ -375,7 +375,7 @@ function render() {
   }
   for (const o of g.cannons) { drawCannon(c, o, g.pic.can === o, t); if (o.fire) o.fire--; }
   if (g.D.dark) drawDark(c, g, x, y, W, h, t); for (const o of g.ghosts) drawGhost(c, o, t);
-  if (TOUCH && screen_ === 'play') { drawSpots(c); showPow(); }
+  if (TOUCH && screen_ === 'play') { drawSpots(c); }
   for (const p of g.parts) { c.globalAlpha = Math.max(0, p.l); if (p.shape === 'flower') flowerIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'wind') windIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'star') starIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'heart') heartIcon(c, p.x, p.y, p.r * 1.4, p.c); else if (p.shape === 'brick') { c.fillStyle = p.c; c.fillRect(p.x - p.r, p.y - p.r, p.r * 2.4, p.r * 1.8); } else if (p.shape === 'coin') drawCoin(c, 'o', p.x, p.y, t * 4); else dot(c, p.x, p.y, p.r, p.r, p.c); } c.globalAlpha = 1;
   if (duo) { c.setTransform(dpr, 0, 0, dpr, 0, 0); const q = g[Net.mate]; Net.arrow(c, (q.x + 12 - x) * z, (q.y + 23 - y) * z, clock); }
   const txt = (s, v) => { const e = $(s); if (e.textContent !== v) e.textContent = v; };
@@ -454,18 +454,6 @@ for (const b of document.querySelectorAll('#tactile [data-t]')) {
   });
   for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, e => { const x = held.get(e.pointerId); if (x) { held.delete(e.pointerId); mark(x, false); } });
 }
-/* Chacun son téléphone : à côté du saut, un bouton pour le pouvoir du personnage, s'il en a un ici. */
-function myPow() {
-  const p = G[Net.me]; if (!p) return ''; if (p.kind === 'pouf') return has('souffle') ? 'Souffler' : '';
-  return G.rope ? 'Lâcher' : has('epines') ? 'Épine' : has('ficelle') && Math.hypot(G.pouf.x - p.x, G.pouf.y - p.y) < 85 ? 'Ficelle' : '';
-}
-const POW = $('#pouvoir'); let powWas = '';
-function showPow() { const s = Net.on ? myPow() : ''; if (s === powWas) return; powWas = s; POW.classList.toggle('utile', !!s); if (s) POW.querySelector('small').textContent = s; }
-POW.addEventListener('pointerdown', e => {
-  e.preventDefault(); const s = G && Net.on && screen_ === 'play' ? myPow() : ''; if (!s) return; POW.classList.add('on');
-  if (s === 'Épine' || s === 'Souffler') press(Net.me, 'tir', G[Net.me].face || 1); else { press(Net.me, 'act', true); press(Net.me, 'act', false); }
-});
-for (const n of ['pointerup', 'pointercancel', 'pointerleave']) POW.addEventListener(n, () => POW.classList.remove('on'));
 /* On touche directement les objets. spot : ce que p peut actionner là où il est, et où (même ordre de priorité que dans le moteur) */
 function spot(p) {
   if (p.dead || G.won || p.can) return null; const pic = p.kind === 'pic', q = pic ? G.pouf : G.pic;
