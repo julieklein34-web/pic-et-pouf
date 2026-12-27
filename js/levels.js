@@ -1,5 +1,5 @@
 /* Niveaux. Une case = 40 px, 18 lignes. Le sol est en ligne 15, on pose les objets en ligne 14.
-   # tissu     = passerelle   K liège (Pic y grimpe)   s peau de cactus (Pic)   m bac rose, limonade (Pouf)   v bac rayé (personne)
+   # tissu     = passerelle   K liège (Pic y grimpe)   s sève verte à épines (Pic)   m chewing-gum rose (Pouf)   v nappe rayée (personne)
    I bulle de gomme verte (Pic la crève)   E pompon rose (Pouf le souffle)   N piñata (Pic la crève)
    o ticket   a fleur de Pic   b moulin de Pouf   C caisse   T trampoline   G auto-tamponneuse
    1 départ Pic   2 départ Pouf   X porte de Pic   Y porte de Pouf   L lanterne (point de reprise)
@@ -51,15 +51,15 @@ level('La rencontre', 'aube', 45, ({ secret, f, put, hint }) => {
   put('1.2', 2, 14);
   hint(4, 10.4, 'Pic : Z Q S D\nPouf : les flèches');
   f('m', 9, 15, 3); put('bbb', 9, 13);
-  hint(10.5, 10.4, 'Bac rose : Pouf y flotte,\nPic y coule');
+  hint(10.5, 10.4, 'Gomme rose : pour Pouf.\nPic y reste collé !');
   f('s', 14, 15, 3); put('aaa', 14, 13);
-  hint(15.5, 10.4, 'Cactus : Pic s’y promène,\nPouf y éclate');
+  hint(15.5, 10.4, 'Sève à épines : pour Pic.\nPouf y éclate !');
   put('N.N', 19, 11); put('o', 20, 9); hint(20, 12.4, 'Pic crève les piñatas');
   put('G', 22, 14); put('C', 25, 14);
   hint(24.5, 9, 'Poussez la caisse au mur…\nou montez sur la tête de l’autre !');
   f('#', 28, 11, 6, 4); put('oooo', 29, 10);
   f('v', 36, 15, 2); put('oo', 36, 12);
-  put('X.Y', 40, 14); hint(36.6, 9.4, 'Bac rayé :\ninterdit aux deux !');
+  put('X.Y', 40, 14); hint(36.6, 9.4, 'Rayé :\ninterdit aux deux !');
   hint(41.5, 10.4, 'Chacun sa porte');
   secret(30, 13, 4, 2, 'r');
 });
@@ -218,7 +218,7 @@ level('La ficelle', 'couchant', 63, ({ secret, f, put, gate, fan, tools, hug, hi
 
 level('Barbe à papa', 'guimauve', 60, ({ f, put, gate, gun, tools, mill, cloud, hint }) => {
   f('#', 0, 0, 1, 18); f('#', 59, 0, 1, 18); f('#', 0, 15, 60, 3); put('1.2', 2, 14); tools('souffle');
-  cloud(8, 14, 3, 12); f('m', 8, 15, 15); put('aaa', 13, 12); put('bbb', 13, 13); put('a', 19, 11); hint(5, 8.4, 'Pic monte sur le nuage,\nPouf nage derrière et souffle');
+  cloud(8, 14, 3, 12); f('m', 8, 15, 15); put('aaa', 13, 12); put('bbb', 13, 13); put('a', 19, 11); hint(5, 8.4, 'Pic monte sur le nuage,\nPouf suit derrière et souffle');
   gun(26, 14, -1, 110); put('L', 28, 14);
   f('v', 32, 15, 6); put('oo', 34, 11); hint(30, 8.4, 'Trop loin pour Pic ?\nPouf le pousse d’un souffle en plein saut'); put('L', 39, 14);
   mill(43, 14, 0, 110); gate(48, 0); put('p', 51, 14); put('N', 51, 11); hint(43.5, 8.4, 'Cours, Pic !'); put('X.Y', 54, 14);
