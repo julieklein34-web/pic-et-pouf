@@ -14,6 +14,11 @@ Un cactus qui rêve d'un câlin, un ballon qui a peur des piquants. Jeu de plate
 « À deux téléphones » sur l'accueil : l'un crée la partie, l'autre entre le code (ou ouvre le lien). Chacun a son personnage et sa caméra, dans le même monde. Pause, niveau suivant et recommencer agissent sur les deux.
 `js/net.js` relie les téléphones directement (WebRTC), avec [PeerJS](https://peerjs.com) (licence MIT) pour la mise en relation. Rien n'est contacté tant qu'on n'utilise pas ce mode.
 
+## Avec le robot
+
+« Avec le robot » sur l'accueil : on joue seul, le robot tient l'autre personnage. Il suit, tient les dalles, tire les leviers et se sert des pouvoirs. On lui donne un ordre en touchant un objet ou le sol, on échange les personnages avec ⇄ (touche E), et il revient en ballon s'il reste coincé.
+`js/robot.js` cherche son chemin (A*) en simulant ses gestes dans une copie du monde, avec la vraie physique du jeu. Tout est calculé dans l'appareil, 5 ms par image au plus.
+
 ## Chapitre 2 : les pouvoirs qu'on se prête (niveaux 11 à 16)
 
 - **Épines** (S) : plantées dans le liège, elles font un escalier pour Pouf ; elles déclenchent aussi les cibles.

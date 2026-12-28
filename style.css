@@ -78,3 +78,7 @@ body[data-moi] #tactile div{--a:clamp(60px,11.5vw,92px);width:100%}body[data-moi
 
 /* ni zoom ni loupe */
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}*{-webkit-touch-callout:none}:not(input){-webkit-user-select:none;user-select:none}img,svg{-webkit-user-drag:none}body[data-ecran=play]{touch-action:none}
+/* avec le robot */
+.mode{display:flex}.mode button{box-shadow:none;border-radius:14px 0 0 14px;padding:6px 14px;font-size:16px;min-height:40px}.mode button+button{border-radius:0 14px 14px 0;margin-left:-2.5px}.mode button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+body:not([data-robot]) [data-do=echange]{display:none}
+@media(max-height:560px){.mode button{min-height:32px;padding:3px 12px;font-size:14px}.centre{gap:7px}}

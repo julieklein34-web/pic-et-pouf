@@ -24,6 +24,7 @@
   <span class="puce"><i class="billet"></i><span id="pieces"></span></span>
   <span class="puce" id="temps"></span>
   <span class="boutons">
+    <button data-do="echange" aria-label="Changer de personnage" title="Changer de personnage (E)"><svg viewBox="0 0 24 24"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg></button>
     <button data-do="refaire" aria-label="Recommencer le niveau" title="Recommencer (R)"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.3-5.200M7 2.500v4.800h4.8"/></svg></button>
     <button data-do="son"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.5 9.500z"/><path class="onde" d="M15.5 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
     <button data-do="plein" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
@@ -36,6 +37,7 @@
   <div class="centre">
     <p>Un cactus qui rêve d’un câlin, un ballon qui a peur des piquants. À deux, ils vont jusqu’au bout.</p>
     <button class="principal" id="jouer">Jouer</button>
+    <div class="mode" role="group" aria-label="Nombre de joueurs"><button data-mode="deux">À deux</button><button data-mode="robot">Avec le robot</button></div>
     <button id="duo-bouton" data-duo="ouvrir">À deux téléphones</button>
   </div>
   <div class="touches pic" aria-label="Commandes de Pic">
@@ -109,6 +111,7 @@
 <script src="js/heroes.js"></script>
 <script src="js/world.js"></script>
 <script src="js/net.js"></script>
+<script src="js/robot.js"></script>
 <script src="js/game.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

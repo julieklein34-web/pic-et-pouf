@@ -22,7 +22,8 @@ for (const l of LEVELS) for (const h of l.hints) h.text = h.text.replace(/\{S\}/
 /* ——— clavier (e.code : mêmes touches physiques en AZERTY et QWERTY) ——— */
 const KEYS = { KeyA: ['pic', 'left'], KeyD: ['pic', 'right'], KeyW: ['pic', 'up'], KeyS: ['pic', 'act'], ArrowLeft: ['pouf', 'left'], ArrowRight: ['pouf', 'right'], ArrowUp: ['pouf', 'up'], ArrowDown: ['pouf', 'act'] };
 const input = { pic: {}, pouf: {} };
-const press = (who, a, v) => { if (Net.on) { who = Net.me; if (Net.guest) return Net.press(a, v); } const i = input[who]; if (a === 'tir') { i.tir = v; return; } if (v && !i[a]) { if (a === 'up') i.jumpBuf = 8; if (a === 'act') i.actNow = true; } i[a] = v; };
+const mine = () => (Net.on ? Net.me : Robot.on ? Robot.human : null); // un seul personnage à soi : à deux téléphones, ou avec le robot
+const press = (who, a, v) => { if (Robot.on && !(a === 'tir' && v > 1)) who = Robot.human; if (Net.on) { who = Net.me; if (Net.guest) return Net.press(a, v); } const i = input[who]; if (a === 'tir') { i.tir = v; return; } if (v && !i[a]) { if (a === 'up') i.jumpBuf = 8; if (a === 'act') i.actNow = true; } i[a] = v; };
 const clearInput = () => { input.pic = {}; input.pouf = {}; Net.release(); };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -31,7 +32,7 @@ addEventListener('keydown', e => {
     if (k) { e.preventDefault(); press(k[0], k[1], true); return; }
     if (e.repeat) return;
     if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); show('pause'); }
-    if (e.code === 'KeyR') startLevel(G.n);
+    if (e.code === 'KeyR') startLevel(G.n); if (e.code === 'KeyE') Robot.swap();
   } else if (e.code === 'Escape' && screen_ === 'pause') show('play');
   else if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) { const b = [...document.querySelectorAll('.ecran .principal')].find(b => b.offsetParent || b.getClientRects().length); if (b && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); b.click(); } }
 });
@@ -68,7 +69,7 @@ function startLevel(n) {
   if (sq) { // le faux mur, dessiné par-dessus et effacé quand on y entre
     const full = G.grid.map((r, y) => r.map((k, x) => x >= sq.x && x < sq.x + sq.w && y >= sq.y && y < sq.y + sq.h ? '#' : k)); G.veil = { a: 1, cv: buildTerrain({ W: G.W, grid: full }, G.th, 1.75, sq) };
   }
-  $('#nom').textContent = G.D.name; Net.did('niveau', n); show('play');
+  $('#nom').textContent = G.D.name; Robot.start(); Robot.look(); Net.did('niveau', n); show('play');
 }
 
 /* ——— collisions ——— */
@@ -111,10 +112,10 @@ function carry(o, dx, dy, depth = 0) { // ce qui est posé dessus suit le mouvem
 function touch(b, x, y, k) { if ((k === 'I' && b.kind === 'pic') || (k === 'E' && b.kind === 'pouf')) { const id = x + ',' + y; if (!G.melt.has(id)) { G.melt.set(id, 0); Sound.play('melt'); } } }
 
 /* ——— effets ——— */
-function burst(x, y, n, cols, sp = 4, shape = 'dot') { if (!Net.fx('b', [Math.round(x), Math.round(y), n, cols, sp, shape])) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = sp * (.3 + Math.random() * .7); G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * .3, r: 2 + Math.random() * 3.5, c: cols[i % cols.length], l: 1, d: .02 + Math.random() * .025, g: .14, shape }); } }
+function burst(x, y, n, cols, sp = 4, shape = 'dot') { if (Robot.dream || !Net.fx('b', [Math.round(x), Math.round(y), n, cols, sp, shape])) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = sp * (.3 + Math.random() * .7); G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * .3, r: 2 + Math.random() * 3.5, c: cols[i % cols.length], l: 1, d: .02 + Math.random() * .025, g: .14, shape }); } }
 function gain(k, x, y) { G.coins++; Sound.play('coin'); burst(x, y, 9, k === 'b' ? ['#ffd9e5', '#ff6796'] : k === 'a' ? ['#ff6fa3', '#a6dc72'] : ['#fff0a0', '#ffb52e'], 3, k === 'b' ? 'wind' : k === 'a' ? 'flower' : 'star'); }
 function kill(p) {
-  if (p.dead || G.won) return; if (G.rope) release(); p.big = p.bub = 0; p.dead = 55; G.falls++; G.shake = 7; Sound.play(p.kind === 'pic' ? 'die' : 'pop');
+  if (p.dead || G.won) return; if (G.rope) release(); p.big = p.bub = 0; p.dead = 55; if (Robot.dream || !Robot.on || p.kind === Robot.human) G.falls++; G.shake = 7; Sound.play(p.kind === 'pic' ? 'die' : 'pop');
   burst(p.x + 12, Math.min(p.y + 20, ROWS * T - 20), 26, p.kind === 'pic' ? ['#a6dc72', '#5fb04f', '#fffbe0', '#e2814a'] : ['#ff6796', '#ffa3c0', '#ffc83d'], 6, p.kind === 'pic' ? 'flower' : 'wind');
   for (const b of [...G.pl, ...G.crates]) if (b.ground === p) b.ground = null;
 }
@@ -247,7 +248,7 @@ const fanOn = f => f.ch < 0 || G.act[f.ch];
 
 /* ——— chapitre 2 : les pouvoirs qu'on se prête ——— */
 const D_ = g => g.D, has = t => G.D.tools.includes(t);
-function puff(x, y, d) { if (!Net.fx('w', [Math.round(x), Math.round(y), d])) return; for (let i = 0; i < 12; i++) G.parts.push({ x: x, y: y + Math.random() * 14, vx: d * (5 + Math.random() * 6), vy: (Math.random() - .5) * 2, r: 2 + Math.random() * 3, c: 'rgba(255,255,255,.85)', l: 1, d: .035, g: 0 }); }
+function puff(x, y, d) { if (Robot.dream || !Net.fx('w', [Math.round(x), Math.round(y), d])) return; for (let i = 0; i < 12; i++) G.parts.push({ x: x, y: y + Math.random() * 14, vx: d * (5 + Math.random() * 6), vy: (Math.random() - .5) * 2, r: 2 + Math.random() * 3, c: 'rgba(255,255,255,.85)', l: 1, d: .035, g: 0 }); }
 /* Les tours de chewing-gum de Pouf. n = 2 : il se gonfle ; n = 3 : il met Pic dans une bulle. */
 const canBub = p => has('bulle') && !G.pic.dead && !G.pic.bub && !G.pic.can && !G.rope && Math.hypot(G.pic.x - p.x, G.pic.y - p.y) < 100;
 function gum(p, n) {
@@ -347,18 +348,18 @@ addEventListener('resize', resize); resize();
 
 function render() {
   const g = G, c = cx, asp = vw / vh, H = ROWS * T, LW = g.W * T, t = g.t / 60;
-  const duo = Net.on, live = g.pl.filter(p => !p.dead), L = live.length ? live : g.pl;
+  const duo = !!mine(), live = g.pl.filter(p => !p.dead), L = live.length ? live : g.pl;
   const xs = L.map(p => p.x + 12), ys = L.map(p => p.y + 23), mx_ = (Math.min(...xs) + Math.max(...xs)) / 2, my_ = (Math.min(...ys) + Math.max(...ys)) / 2;
   let mx = mx_, my = my_; const solo = Math.max(700, 480 * asp); // chacun son écran : on suit son personnage, et l'autre tant qu'il est proche
-  if (duo) { const p = g[Net.me], q = g[Net.mate], px = p.x + 12, py = p.y + 23, d = Math.max(Math.abs(q.x - p.x) / solo, Math.abs(q.y - p.y) / (solo / asp)), w = q.dead ? 0 : Math.max(0, Math.min(1, (.8 - d) / .3)) / 2; mx = px + (q.x - p.x) * w; my = py + (q.y - p.y) * w; }
+  if (duo) { const p = g[mine()], q = p === g.pic ? g.pouf : g.pic, px = p.x + 12, py = p.y + 23, d = Math.max(Math.abs(q.x - p.x) / solo, Math.abs(q.y - p.y) / (solo / asp)), w = q.dead ? 0 : Math.max(0, Math.min(1, (.8 - d) / .3)) / 2; mx = px + (q.x - p.x) * w; my = py + (q.y - p.y) * w; }
   const want = duo ? Math.min(LW, solo) : Math.min(LW, Math.max(900, 560 * asp, Math.max(...xs) - Math.min(...xs) + 420, (Math.max(...ys) - Math.min(...ys) + 330) * asp, TOUCH ? (Math.max(...ys) - Math.min(...ys) + 170) / Math.max(.15, 1 / asp - 150 / vw) : 0));
   if (!g.cam) g.cam = { x: mx, y: my, w: want }; const k = calm ? 1 : .07; g.cam.x += (mx - g.cam.x) * k; g.cam.y += (my - g.cam.y) * k; g.cam.w += (want - g.cam.w) * k * .7;
-  const W = g.cam.w, h = W / asp, z = vw / W, x = Math.max(0, Math.min(LW - W, g.cam.x - W / 2)), pad = TOUCH ? (duo ? 108 : 98) / z : 0, low = H + pad, y_ = h >= low ? low - h : Math.max(0, Math.min(low - h, g.cam.y - h * .6)), y = pad ? Math.max(y_, Math.min(low - h, (duo ? g[Net.me].y + 23 : Math.max(...ys)) + 50 + pad - h)) : y_; g.view = { x, y, z }; // place pour les boutons tactiles
+  const W = g.cam.w, h = W / asp, z = vw / W, x = Math.max(0, Math.min(LW - W, g.cam.x - W / 2)), pad = TOUCH ? (duo ? 108 : 98) / z : 0, low = H + pad, y_ = h >= low ? low - h : Math.max(0, Math.min(low - h, g.cam.y - h * .6)), y = pad ? Math.max(y_, Math.min(low - h, (duo ? g[mine()].y + 23 : Math.max(...ys)) + 50 + pad - h)) : y_; g.view = { x, y, z }; // place pour les boutons tactiles
   const sh = calm ? 0 : g.shake;
   c.setTransform(dpr, 0, 0, dpr, 0, 0); drawSky(c, vw, vh, g.th, x * z, clock);
   c.setTransform(dpr * z, 0, 0, dpr * z, (-x * z + Math.sin(g.t * 2.1) * sh) * dpr, (-y * z + Math.cos(g.t * 2.7) * sh) * dpr);
   const see = (X, w = 40) => X + w > x - 60 && X < x + W + 60;
-  for (const q of g.D.hints) if (see(q.x * T - 150, 300)) drawHint(c, q.x * T, q.y * T, q.text);
+  for (const q of g.D.hints) if (see(q.x * T - 150, 300)) drawHint(c, q.x * T, q.y * T, Robot.on && g.n === 0 && q === g.D.hints[0] ? (TOUCH ? 'Touchez le sol ou un objet :\nle robot y va' : 'Cliquez le sol ou un objet :\nle robot y va. E : échanger') : q.text);
   for (const d of g.doors) drawDoor(c, d.x, d.y, d.pic, d.open, t);
   if (g.boss) drawBoss(c, g.boss, t); for (const h of g.hugs) drawHug(c, h, g.latch[h.ch], t); for (const m of g.mills) drawMill(c, m); for (const o of g.targets) drawTarget(c, o);
   for (const l of g.lamps) drawLantern(c, l.x, l.y, l.pic, l.pouf, t);
@@ -390,9 +391,9 @@ function render() {
   }
   for (const o of g.cannons) { drawCannon(c, o, g.pic.can === o, t); if (o.fire) o.fire--; }
   if (g.D.dark) drawDark(c, g, x, y, W, h, t); for (const o of g.ghosts) drawGhost(c, o, t);
-  if (TOUCH && screen_ === 'play') { drawSpots(c); }
+  Robot.draw(c, t); if (TOUCH && screen_ === 'play') { drawSpots(c); }
   for (const p of g.parts) { c.globalAlpha = Math.max(0, p.l); if (p.shape === 'flower') flowerIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'wind') windIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'star') starIcon(c, p.x, p.y, p.r * 1.5, p.c); else if (p.shape === 'heart') heartIcon(c, p.x, p.y, p.r * 1.4, p.c); else if (p.shape === 'brick') { c.fillStyle = p.c; c.fillRect(p.x - p.r, p.y - p.r, p.r * 2.4, p.r * 1.8); } else if (p.shape === 'coin') drawCoin(c, 'o', p.x, p.y, t * 4); else dot(c, p.x, p.y, p.r, p.r, p.c); } c.globalAlpha = 1;
-  if (duo) { c.setTransform(dpr, 0, 0, dpr, 0, 0); const q = g[Net.mate]; Net.arrow(c, (q.x + 12 - x) * z, (q.y + 23 - y) * z, clock); }
+  if (duo) { c.setTransform(dpr, 0, 0, dpr, 0, 0); const q = mine() === 'pic' ? g.pouf : g.pic; Net.arrow(c, (q.x + 12 - x) * z, (q.y + 23 - y) * z, clock); }
   const txt = (s, v) => { const e = $(s); if (e.textContent !== v) e.textContent = v; };
   txt('#pieces', g.coins + ' / ' + g.total); txt('#temps', mmss(g.time));
 }
@@ -447,10 +448,11 @@ function finish() {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; Sound.start();
+  if (b.dataset.mode) return Robot.set(b.dataset.mode === 'robot');
   if (b.dataset.duo) return Net.action(b.dataset.duo);
   if (b.dataset.n !== undefined) startLevel(+b.dataset.n);
   else switch (b.dataset.do) {
-    case 'pause': show('pause'); break; case 'reprendre': show('play'); break; case 'refaire': startLevel(G.n); break; case 'accueil': show('title'); break;
+    case 'pause': show('pause'); break; case 'reprendre': show('play'); break; case 'echange': Robot.swap(); break; case 'refaire': startLevel(G.n); break; case 'accueil': show('title'); break;
     case 'suivant': G.n < LEVELS.length - 1 ? startLevel(G.n + 1) : show('title'); break;
     case 'avant': chap--; drawLevels(); break; case 'apres': chap++; drawLevels(); break;
     case 'son': Sound.toggle(); labels(); break;
@@ -480,30 +482,32 @@ function spot(p) {
   const o = p.ground && G.cannons.find(o => near(p, o)); return o ? { x: o.x + 20, y: o.y + 10 } : null;
 }
 function touchWorld(x, y) { // rend les personnages qui agissent : [qui, action, valeur]
-  const R = Math.max(42, 34 / G.view.z), far = o => Math.hypot(x - o.x, y - o.y), me = Net.on ? [G[Net.me]] : G.pl, on = [];
-  if (!G.pouf.dead && !G.won && me.includes(G.pouf)) { // chewing-gum : toucher Pic pour la bulle, toucher Pouf pour le gonfler
+  const R = Math.max(42, 34 / G.view.z), far = o => Math.hypot(x - o.x, y - o.y), me = mine() ? [G[mine()]] : G.pl, on = [];
+  if (!G.pouf.dead && !G.won && (me.includes(G.pouf) || Robot.on)) { // chewing-gum : toucher Pic pour la bulle, toucher Pouf pour le gonfler
     const a = far({ x: G.pic.x + 12, y: G.pic.y + 23 }), b = far({ x: G.pouf.x + 12, y: G.pouf.y + 23 });
     if (canBub(G.pouf) && a < R && (a <= b || !has('gonfle'))) return [['pouf', 'tir', 3]]; if (has('gonfle') && b < R) return [['pouf', 'tir', 2]];
   }
   const s = me.map(p => [p, spot(p)]).filter(([, o]) => o && far(o) < Math.max(R, o.r || 0)).sort((a, b) => far(a[1]) - far(b[1]));
   if (s.length) return s.filter(([, o], i) => !i || (o.hug && s[0][1].hug)).map(([p]) => [p.kind, 'act', true]);
+  if (Robot.on && Robot.order(x, y, has('epines') || has('souffle') ? 1 : 2)) return [['', '', 0]];
   for (const m of G.mills) on.push({ x: m.x + 20, y: m.y + 14 }); for (const h of G.ghosts) if (!h.off) on.push(h); for (const m of G.movers) if (m.kind === 'cloud') on.push({ x: Math.max(m.x, Math.min(m.x + m.w, x)), y: m.y + 14 });
   if (G.pic.can) on.push({ x: G.pic.can.x + 20, y: G.pic.can.y + 10 }); else if (!G.pic.ground && !G.rope) on.push({ x: G.pic.x + 12, y: G.pic.y + 24 });
-  const air = on.some(o => far(o) < R), can = { pic: has('epines') && !G.rope && !G.pic.can, pouf: has('souffle') }, who = Net.on ? Net.me : can.pouf && (air || !can.pic) ? 'pouf' : 'pic';
+  const air = on.some(o => far(o) < R), can = { pic: has('epines') && !G.rope && !G.pic.can, pouf: has('souffle') }, who = mine() ? mine() : can.pouf && (air || !can.pic) ? 'pouf' : 'pic';
   if (!can[who] || G[who].dead || G.won) return []; return [[who, 'tir', x < G[who].x + 12 ? -1 : 1]];
 }
 if (TOUCH) {
   const held = new Map();
   cv.addEventListener('pointerdown', e => {
     if (screen_ !== 'play' || !G?.view) return; e.preventDefault(); const v = G.view, x = v.x + e.clientX / v.z, y = v.y + e.clientY / v.z, l = touchWorld(x, y);
-    G.tap = { x, y, t: clock, ok: !!l.length }; for (const [w, a, n] of l) press(w, a, n); const h = l.filter(o => o[1] === 'act'); if (h.length) { cv.setPointerCapture(e.pointerId); held.set(e.pointerId, h); }
+    G.tap = { x, y, t: clock, ok: !!l.length }; for (const [w, a, n] of l) if (w) press(w, a, n); const h = l.filter(o => o[1] === 'act'); if (h.length) { cv.setPointerCapture(e.pointerId); held.set(e.pointerId, h); }
   });
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { for (const [w, a] of held.get(e.pointerId) || []) press(w, a, false); held.delete(e.pointerId); });
 }
+if (!TOUCH) cv.addEventListener('pointerdown', e => { if (screen_ === 'play' && G?.view && Robot.on) { const v = G.view; Robot.order(v.x + e.clientX / v.z, v.y + e.clientY / v.z, 2); } }); // à la souris : on dirige le robot
 /* Un anneau doré entoure ce qu'on peut toucher maintenant ; une onde répond au doigt. */
 function drawSpots(c) {
   const ring = o => { const r = 29 + Math.sin(clock * 5) * 2.5; for (const [w, col] of [[7, INK], [3.6, '#ffc83d']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(o.x, o.y, r, 0, Math.PI * 2); c.stroke(); } };
-  for (const p of Net.on ? [G[Net.me]] : G.pl) {
+  for (const p of mine() ? [G[mine()]] : G.pl) {
     const s = spot(p); if (s) { if (!s.quiet) ring(s); continue; } if (p.dead || G.won) continue;
     if (p.kind === 'pouf' && canBub(p)) ring({ x: G.pic.x + 12, y: G.pic.y + 23 }); if (p.kind === 'pouf' && has('gonfle') && !p.big && p.ground && Math.abs(G.pic.x - p.x) < 200) ring({ x: p.x + 12, y: p.y + 20 });
     if (p.kind === 'pouf' && has('souffle')) { if (G.pic.can) ring({ x: G.pic.can.x + 20, y: G.pic.can.y + 10 }); for (const m of G.mills) if (!(m.on > 0) && Math.abs(m.x + 8 - p.x) < 190 && m.y + 40 > p.y - 34 && m.y - 14 < p.y + 62) ring({ x: m.x + 20, y: m.y + 14 }); }
@@ -525,9 +529,9 @@ let last = 0, acc = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; if (window.__test) return;
   if (!calm || screen_ === 'play') clock += dt;
-  if (screen_ === 'play') { acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 6 && screen_ === 'play') { Net.tick(); acc -= 1 / 60; } if (n > 6) acc = 0; }
+  if (screen_ === 'play') { acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 6 && screen_ === 'play') { Robot.tick(); Net.tick(); acc -= 1 / 60; } if (n > 6) acc = 0; }
   if (G) { Net.shift(1); render(); Net.shift(-1); } else renderTitle();
 }
-labels(); show('title'); Net.link(); requestAnimationFrame(frame);
+labels(); Robot.look(); show('title'); Net.link(); requestAnimationFrame(frame);
 /* Si la page est mise à jour pendant une partie, on reprend au même niveau. */
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ n: G ? G.n : -1 })); hot?.ready?.(d => { if (d && d.n >= 0) { startLevel(d.n); show('pause'); } });
